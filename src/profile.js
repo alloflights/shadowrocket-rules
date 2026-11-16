@@ -105,6 +105,8 @@ const REGIONS = [
 const INFO = '剩余|到期|流量|官网|重置|过期|套餐|Expire|Traffic|官方|客服';
 const filter = (keys) => `^(?=.*(${keys}))((?!(${INFO})).)*$`;
 const ALL = '香港节点,台湾节点,日本节点,新加坡节点,韩国节点,美国节点';
+// 国际版 B 站自动线路：只用港 / 台 / 新节点
+const BILI_INTL = REGIONS.filter(([n]) => ['香港节点', '台湾节点', '新加坡节点'].includes(n)).map(([, k]) => k).join('|');
 const NON_HK_AI = '🇺🇸|US|USA|America|United States|美国|🇯🇵|JP|Japan|日本|🇸🇬|SG|Singapore|新加坡|🇹🇼|TW|Taiwan|台湾';
 
 const proxyGroups = `[Proxy Group]
@@ -130,12 +132,15 @@ Amazon = select,PROXY,DIRECT,${ALL},policy-select-name=PROXY
 谷歌服务 = select,PROXY,${ALL},policy-select-name=PROXY
 微软服务 = select,DIRECT,PROXY,${ALL},policy-select-name=DIRECT
 哔哩哔哩 = select,DIRECT,PROXY,香港节点,台湾节点,policy-select-name=DIRECT
+哔哩国际 = select,DIRECT,哔哩国际自动,香港节点,台湾节点,新加坡节点,PROXY,policy-select-name=DIRECT
 游戏平台 = select,PROXY,DIRECT,${ALL},policy-select-name=PROXY
 # 漏网之鱼：规则与 GEOIP,CN 都没命中的流量默认直连，可手动切换代理。
 漏网之鱼 = select,DIRECT,PROXY,${ALL},policy-select-name=DIRECT
 
 # AI稳定线路：fallback（非最低延迟竞选），排除香港与信息节点；故障 / 恢复可能切换，不能保证固定 IP
 AI稳定线路 = fallback,url=http://www.gstatic.com/generate_204,interval=1800,timeout=5,policy-regex-filter=${filter(NON_HK_AI)}
+# 哔哩国际自动：fallback，当前节点健康检查超时（3 秒）即换下一个可用港 / 台 / 新节点；每 10 分钟检查一次
+哔哩国际自动 = fallback,url=http://www.gstatic.com/generate_204,interval=600,timeout=3,policy-regex-filter=${filter(BILI_INTL)}
 # 地区自动测速组：公差 100ms，避免频繁切线
 ${REGIONS.map(([n, k]) => `${n} = url-test,url=http://www.gstatic.com/generate_204,interval=1800,tolerance=100,timeout=5,select=0,policy-regex-filter=${filter(k)}`).join('\n')}
 `;
@@ -145,7 +150,7 @@ const AIO_POLICY = {
   OpenAI: 'PROXY', Claude: 'PROXY', Gemini: 'PROXY', MetaAI: 'PROXY', AI: 'PROXY',
   YouTube: 'PROXY', Netflix: 'PROXY', 'Disney+': 'PROXY', Max: 'PROXY', TikTok: 'PROXY', Spotify: 'PROXY',
   Telegram: 'PROXY', Twitter: 'PROXY', Facebook: 'PROXY', PayPal: 'PROXY', Amazon: 'PROXY',
-  苹果服务: 'DIRECT', 谷歌服务: 'PROXY', 微软服务: 'DIRECT', 哔哩哔哩: 'DIRECT', 游戏平台: 'PROXY', 漏网之鱼: 'DIRECT',
+  苹果服务: 'DIRECT', 谷歌服务: 'PROXY', 微软服务: 'DIRECT', 哔哩哔哩: 'DIRECT', 哔哩国际: 'DIRECT', 游戏平台: 'PROXY', 漏网之鱼: 'DIRECT',
 };
 
 const host = `[Host]

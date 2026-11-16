@@ -157,3 +157,8 @@
 - 增加评论视频下载接口匹配，只在评论列表已有明确 video_id 和 stream 且保存响应 ID 一致时替换地址。缓存上限 80 条、有效期 30 分钟；不打印内容、不上传地址。新增 redtube 接口匹配，原信息流去广告逻辑不变。Loon 未改。
 - 参考 `https://github.com/fmz200/wool_scripts/blob/main/Scripts/xiaohongshu/xiaohongshu.js`；没有真实响应/真机验证，按用户要求未运行测试。无明确 ID、地址、缓存失效或客户端本身带水印时原样放行，不能保证去除烘焙在图片上的水印。
 - 首页信息流贴片广告（卡片右下角“广告”）漏网：v3.3.5 只删非空对象 `ads_info`，空对象或字符串形式会漏过。现与 fmz200 一致，`ads_info` 存在且非 null 即删除，并兼容 `is_ads`/`is_ad`、广告 model_type、卡片内嵌 ads_info 及 `data.items` 结构；仍不因普通 card_icon 删笔记。只改 `xiaohongshu-sr.js`，Loon 未改，按用户要求未运行测试。
+
+## 国际版 B 站节点超时（Shadowrocket）
+
+- 问题：Bstation 接口走「哔哩哔哩」，`s.bstarstatic.com` 等资源和部分 Akamai CDN 散落到 Global(PROXY) 或其他组；某个节点超时即加载失败。
+- `src/shadowrocket.js` 的 `biliIntl()` 只改小火箭：bilibili.tv、biliintl.com/.co、bstarstatic.com 与 3 个 bstar Akamai 主机统一走新组「哔哩国际」。该组默认 DIRECT（沿用用户“B站国际版直连”决策），可选「哔哩国际自动」（fallback，港/台/新节点，timeout 3s，interval 600s）。AllInOne 映射为 DIRECT。国内 B 站和 Loon 未改；共享用例 `app-routing.json` 未改，SR 专用断言在 `verify_all.js`。

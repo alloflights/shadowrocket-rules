@@ -272,6 +272,19 @@ test('Shadowrocket：AI 专线策略组匹配用户配置（OpenAI->日本节点
   }
   assert(text.includes('AI稳定线路 = fallback,'), '稳定线路不应使用 url-test');
 });
+test('Shadowrocket：国际版 B 站全部域名统一走「哔哩国际」，默认直连且可自动换节点', () => {
+  const text = files['Shadowrocket_LazyGroup_Merged.conf'];
+  const line = text.split('\n').find((l) => l.startsWith('哔哩国际 = '));
+  assert(line && line.includes('select,DIRECT,哔哩国际自动,') && line.includes('policy-select-name=DIRECT'), '哔哩国际策略组错误');
+  assert(/^哔哩国际自动 = fallback,.*timeout=3,/m.test(text), '哔哩国际自动应为 fallback');
+  const rules = body(sectionOf(text, 'Rule'));
+  for (const host of ['www.bilibili.tv', 'app.biliintl.com', 'biliintl.co', 's.bstarstatic.com', 'p-bstarstatic.akamaized.net', 'upos-bstar1-mirrorakam.akamaized.net', 'upos-bstar-mirrorakam.akamaized.net']) {
+    const r = routeOf(rules, host);
+    assert(r && r.policy === '哔哩国际', `${host} 命中 ${r && r.rule}`);
+  }
+  for (const host of ['api.bilibili.com', 'upos-sz-mirrorcos.bilivideo.com']) assert(routeOf(rules, host).policy === '哔哩哔哩', `${host} 国内 B 站不应改动`);
+  assert(!files['Loon_LazyGroup.conf'].includes('哔哩国际'), 'Loon 不应改动');
+});
 test('Shadowrocket 配置 / 模块版本独立，不提升 Loon 版本', () => {
   const meta = require('../src/meta');
   assert(meta.shadowrocketVersion, '缺少独立分流版本号');

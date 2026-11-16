@@ -214,9 +214,23 @@ function notionProxy(lines) {
   }
   return out;
 }
+// 国际版 B 站（Bstation）：接口、静态资源与 Akamai 视频 CDN 原先分散在「哔哩哔哩」、Global(PROXY) 与兜底，
+// 某个代理节点超时就会加载失败。小火箭统一交给「哔哩国际」组：默认直连（用户决策），可选 fallback 自动换节点。
+const BILI_INTL = ['DOMAIN-SUFFIX,bilibili.tv', 'DOMAIN-SUFFIX,biliintl.com', 'DOMAIN-SUFFIX,biliintl.co', 'DOMAIN-SUFFIX,bstarstatic.com',
+  'DOMAIN,p-bstarstatic.akamaized.net', 'DOMAIN,upos-bstar-mirrorakam.akamaized.net', 'DOMAIN,upos-bstar1-mirrorakam.akamaized.net'].map(x => `${x},哔哩国际`);
+function biliIntl(lines) {
+  const out = [];
+  for (const line of lines) {
+    const t = line.trim();
+    if (/^#\s*哔哩哔哩（含国际版/.test(t)) { out.push('# 哔哩哔哩国际版：全部域名统一走「哔哩国际」（默认直连，可选自动切换节点）', ...BILI_INTL, '# 哔哩哔哩'); continue; }
+    if (/^DOMAIN-SUFFIX,(bilibili\.tv|biliintl\.com),哔哩哔哩$/.test(t)) continue;
+    out.push(line);
+  }
+  return out;
+}
 // jsDelivr currently returns 403 for this single list; SR uses the verified
 // upstream raw endpoint. Leave Loon's shared list and emitted files unchanged.
 function routing(lines) {
-  return [...guardRules(), ...notionProxy(lines).filter(line => !(/^DOMAIN-SUFFIX,[^,]+,DIRECT$/.test(line.trim()) && PDD.test(line)) && !/^#.*拼多多/.test(line.trim())).map(line => line.replace('https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/DouYin/DouYin.list', 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/DouYin/DouYin.list').replace('# 兜底：境外未知流量走代理（懒人版可在「漏网之鱼」组一键切回 DIRECT）', '# 兜底：未命中规则的流量默认直连（懒人版可在「漏网之鱼」组切换）'))];
+  return [...guardRules(), ...biliIntl(notionProxy(lines)).filter(line => !(/^DOMAIN-SUFFIX,[^,]+,DIRECT$/.test(line.trim()) && PDD.test(line)) && !/^#.*拼多多/.test(line.trim())).map(line => line.replace('https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/DouYin/DouYin.list', 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/DouYin/DouYin.list').replace('# 兜底：境外未知流量走代理（懒人版可在「漏网之鱼」组一键切回 DIRECT）', '# 兜底：未命中规则的流量默认直连（懒人版可在「漏网之鱼」组切换）'))];
 }
-module.exports = { routing, filterAdRules, srUnits, SR_DROPPED, PDD, notionProxy, DOUYIN_ADS, NOTION, NOTION_EXTRA, adapt, guardRules, realIP, MEDIA_SUFFIXES, DNS_HOSTS };
+module.exports = { routing, biliIntl, BILI_INTL, filterAdRules, srUnits, SR_DROPPED, PDD, notionProxy, DOUYIN_ADS, NOTION, NOTION_EXTRA, adapt, guardRules, realIP, MEDIA_SUFFIXES, DNS_HOSTS };
