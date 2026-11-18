@@ -1,76 +1,75 @@
-# Shadowrocket / Loon 分流与去广告
+# Shadowrocket / Loon Traffic Routing and Ad Blocking
 
-适用于 iPhone 的分流配置与去广告模块，提供国内外应用分流、常见 App 去广告及浏览体验优化。
+English | [简体中文](./README.zh-CN.md)
 
-## 功能概览
+Traffic-routing configurations and ad-blocking modules for iPhone, with routing for domestic and international apps, ad blocking for popular apps, and browsing enhancements.
 
-- **智能分流**：国内应用直连，海外应用按规则使用代理；支持 AI、流媒体、社交等独立策略组。
-- **Apple 服务直连**：小火箭版的 Apple Music、iCloud、App Store、系统推送等 Apple 服务统一直连。
-- **应用去广告**：覆盖闲鱼、淘宝、京东、拼多多、知乎、微博、B 站、小红书等常见应用的部分开屏、信息流和弹窗广告。
-- **浏览与保存增强**：提供外链直跳、网页去打扰，以及部分应用的图片、视频保存优化。
-- **灵活选择**：可以使用全量去广告，也可以按需启用单 App 模块。
+## Features
 
-> 本项目不提供代理节点，需自行准备节点或订阅。Shadowrocket 与 Loon 请使用各自对应的配置和模块，功能覆盖可能不同。
+- **Smart routing:** Connect domestic apps directly and route international apps through a proxy according to rules. Separate policy groups are available for AI, streaming, social media, and more.
+- **Direct connections for Apple services:** In the Shadowrocket configuration, Apple Music, iCloud, the App Store, system push notifications, and other Apple services connect directly.
+- **App ad blocking:** Removes some splash-screen, feed, and pop-up ads in popular apps including Xianyu, Taobao, JD, Pinduoduo, Zhihu, Weibo, Bilibili, and Xiaohongshu.
+- **Browsing and saving enhancements:** Open external links directly, reduce webpage interruptions, and improve image and video saving in some apps.
+- **Flexible options:** Use the comprehensive ad-blocking module or enable individual app modules as needed.
 
-## Shadowrocket 部署
+> This project does not provide proxy servers. You must supply your own servers or subscription. Use the configurations and modules intended for your client; Shadowrocket and Loon may offer different coverage.
 
-### 1. 导入分流配置
+## Shadowrocket Setup
 
-在小火箭的「配置」页面，从 URL 下载以下配置，**二选一**：
+### 1. Import a routing configuration
 
-| 配置 | 适用方式 | 地址 |
+On Shadowrocket’s **Config** page, download **one** of these configurations from its URL:
+
+| Configuration | Best for | Link |
 | :--- | :--- | :--- |
-| **懒人策略组版（推荐）** | 可分别选择 AI、流媒体、社交等服务的线路 | [导入地址](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/Shadowrocket_LazyGroup_Merged.conf) |
-| **大一统精简版** | 只区分代理和直连，设置更简单 | [导入地址](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/Shadowrocket_AllInOne_Ultimate.conf) |
+| **Policy Group Edition (recommended)** | Choosing separate routes for AI, streaming, social media, and other services | [Import URL](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/Shadowrocket_LazyGroup_Merged.conf) |
+| **Streamlined All-in-One Edition** | Simpler setup with only proxy and direct routing | [Import URL](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/Shadowrocket_AllInOne_Ultimate.conf) |
 
-导入并选用配置后，添加自己的节点订阅，选择可用节点或策略组，使用「配置」模式连接。
+After importing and selecting the configuration, add your proxy subscription, select an available server or policy group, and connect using **Config** mode.
 
-### 2. 添加去广告模块
+### 2. Add an ad-blocking module
 
-主配置只负责分流，去广告需要另行添加模块。进入「配置 → 模块 → +」，复制对应链接添加并启用：
+The main configuration handles routing only. To block ads, add a separate module: go to **Config → Modules → +**, copy the appropriate link, then add and enable the module.
 
-| 模块 | 适用方式 | 地址 |
+| Module | Best for | Link |
 | :--- | :--- | :--- |
-| **全量去广告（推荐）** | 常见应用一起净化 | [模块地址](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/adblock-ultimate.sgmodule) |
-| **轻量去广告** | 仅需基础广告拦截 | [模块地址](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/adblock.sgmodule) |
+| **Comprehensive Ad Blocking (recommended)** | Blocking ads across popular apps | [Module URL](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/adblock-ultimate.sgmodule) |
+| **Lightweight Ad Blocking** | Basic ad blocking only | [Module URL](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/adblock.sgmodule) |
 
-以上模块选择一个即可。只想净化个别应用时，可改用[单 App 模块](./modules/)，不要与全量模块重复开启。
+Choose one of these modules. To block ads in only a few apps, use the [individual app modules](./modules/) instead; do not enable them alongside the comprehensive module.
 
+### 3. Install and trust the certificate
 
+The comprehensive module and most individual app ad-blocking modules require HTTPS decryption:
 
-### 3. 安装并信任证书
+1. Open the details of your current configuration and go to **HTTPS Decryption**.
+2. Generate and install a CA certificate for this device, following the system prompts to install the profile. After downloading it in the browser, open the downloaded profile in system settings and install it.
+3. On your iPhone, go to **Settings → General → About → Certificate Trust Settings** and trust the certificate you just installed.
+4. Return to Shadowrocket, enable HTTPS decryption, and reconnect.
 
-全量及多数单 App 去广告模块需要开启 HTTPS 解密：
+The lightweight ad-blocking module does not require a certificate. Only install and trust certificates you generated yourself and whose origin is clear.
 
-1. 打开当前配置的详情，进入「HTTPS 解密」。
-2. 生成并安装本设备的 CA 证书，按系统提示完成描述文件安装。（在浏览器中下载后进入系统设置中跳出的已下载描述文件进行安装）
-3. 前往 iPhone「设置 → 通用 → 关于本机 → 证书信任设置」，信任刚安装的证书。
-4. 返回小火箭开启 HTTPS 解密，重新连接。
+## Loon Setup
 
-轻量去广告模块不需要安装证书。仅安装并信任自己生成、来源明确的证书。
+1. Import the [Loon Policy Group Configuration](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/Loon_LazyGroup.conf) using **Config → Download Config from URL**.
+2. Add your subscription under **Node Subscriptions** and select an available route.
+3. Keep the preset plugin combination: the Kelee plugin and this project’s supplemental plugin are enabled by default.
+4. If switching to this project’s comprehensive ad-blocking plugin, first disable the Kelee plugin and the supplemental plugin to avoid duplicate filtering.
+5. Go to **Config → MitM** to generate and install a certificate, trust it under **Certificate Trust Settings** in iOS settings, and then enable MitM. When using the YouTube plugin, also enable **MitM over HTTP/2**.
 
-## Loon 部署
+Download and update the Kelee plugin within Loon.
 
-1. 在「配置 → 从 URL 下载配置」中导入 [Loon 懒人配置](https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/Loon_LazyGroup.conf)。
-2. 在「订阅节点」中添加自己的订阅，选择可用线路。
-3. 保持配置预设的插件组合：默认启用可莉插件与自研补充插件。
-4. 如改用自研全量去广告插件，先关闭可莉插件和自研补充插件，避免重复开启。
-5. 前往「配置 → MitM」生成并安装证书，在系统「证书信任设置」中信任，然后开启 MitM；使用 YouTube 插件时同时开启「MitM over HTTP/2」。
+## Updates and Notes
 
-可莉插件请在 Loon 内下载和更新。
+- **Updates:** Update your active main configuration, modules or plugins, and remote scripts together, then reconnect. Back up your configuration and server settings before updating.
+- **Avoid overlapping modules:** Do not enable the comprehensive module alongside individual app modules from the same project. Also watch for overlap or conflicts with ad-blocking modules from other projects.
+- **Cached ads:** If an old splash-screen ad still appears, try clearing the app’s cache and reopening it. Back up drafts and other local data first; reinstalling the app is not necessary as a first step.
 
-## 日常更新与注意事项
+## Acknowledgments
 
-- **更新**：同步更新正在使用的主配置、模块或插件及远程脚本，再重新连接。更新前建议备份自己的配置和节点设置。
-- **避免叠加**：全量模块与同源单 App 模块不要重复开启；使用其他项目的去广告模块时，也请留意重复或冲突。
-- **缓存广告**：旧开屏仍出现时，可先在应用内清理缓存并重开应用。清理前注意备份草稿等本地数据，不必直接卸载重装。
+Thanks to the following projects for their rules, plugins, and references:
 
-
-## 致谢
-
-感谢以下项目提供的规则、插件与参考：
-
-- [可莉 / luestr/ProxyResource](https://github.com/luestr/ProxyResource) · [插件主页](https://hub.kelee.one)
+- [Kelee / luestr/ProxyResource](https://github.com/luestr/ProxyResource) · [Plugin homepage](https://hub.kelee.one)
 - [fmz200/wool_scripts](https://github.com/fmz200/wool_scripts)
 - [ack20a/sr-ad-plugins](https://github.com/ack20a/sr-ad-plugins)
 - [blackmatrix7/ios_rule_script](https://github.com/blackmatrix7/ios_rule_script)
