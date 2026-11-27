@@ -34,6 +34,10 @@ function adapt(u) {
   if (u.id === 'zhihu') {
     // Known ad-only answer/article bottom endpoints; do not blanket-block commercial_api.
     u.rewrites = [...(u.rewrites || []),
+      // Known launch and promotion-popup endpoints, narrowly scoped to exact paths.
+      // Popup endpoints can also carry other notices; no feed or account APIs blocked.
+      r`^https?:\/\/api\.zhihu\.com\/commercial_api\/real_time_launch_v2\/?(?:[?#]|$) - reject-dict`,
+      r`^https?:\/\/api\.zhihu\.com\/(?:root\/window|market\/popovers_v2|content-distribution-core\/bubble\/common\/settings)\/?(?:[?#]|$) - reject-dict`,
       r`^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:answer|article)\/\d+\/bottom-v2\/?(?:[?#]|$) - reject-dict`,
       r`^https?:\/\/api\.zhihu\.com\/distribute\/rhea\/qa_ad_card\/h5\/recommendation\/?(?:[?#]|$) - reject-dict`,
     ];

@@ -124,6 +124,22 @@ module.exports = function ({ test, assert, ROOT, files, read, body, sectionOf })
     }
     assert(!base.find(u => u.id === 'zhihu').rewrites.some(x => /qa_ad_card|bottom-v2/.test(x)), 'Loon 共享源被改动');
   });
+  test('知乎开屏及活动弹窗：仅拦截明确接口，不影响相邻接口', () => {
+    const unit = units.find(u => u.id === 'zhihu');
+    const patterns = unit.rewrites.map(x => { const m = x.match(/^(\S+)\s+-\s+(\S+)$/); return { re: new RegExp(m[1]), action: m[2] }; });
+    const rejects = url => patterns.some(x => x.action === 'reject-dict' && x.re.test(url));
+    const paths = ['commercial_api/real_time_launch_v2', 'root/window', 'market/popovers_v2', 'content-distribution-core/bubble/common/settings'];
+    for (const path of paths) {
+      for (const suffix of ['', '?test=1', '/?test=1']) assert(rejects(zh + path + suffix), `未拦截 ${path}${suffix}`);
+      assert(!rejects(zh + path + '-extra'), `相邻接口误拦 ${path}`);
+    }
+    for (const path of ['root/tab', 'market/profile', 'commercial_api/new_business', 'topstory/recommend']) assert(!rejects(zh + path), `正常接口误拦 ${path}`);
+    for (const module of ['modules/zhihu.sgmodule', 'modules/adblock-ultimate.sgmodule']) {
+      const lines = body(sectionOf(files[module], 'URL Rewrite'));
+      for (const path of paths) assert(lines.some(l => { const m = l.match(/^(\S+)\s+-\s+reject-dict$/); return m && new RegExp(m[1]).test(zh + path + '?a=1'); }), `${module} 未生成 ${path}`);
+    }
+    assert(!base.find(u => u.id === 'zhihu').rewrites.some(x => /real_time_launch_v2|root\\\/window|popovers_v2|bubble/.test(x)), 'Loon 共享规则被改动');
+  });
   test('知乎新版回答/文章详情：接入现有脚本，保留正文及问题导航', () => {
     for (const path of ['answers/v2/42?foo=1', 'articles/v2/42']) {
       assert(matches(script('zhihu'), zh + path), `未接入 ${path}`);
