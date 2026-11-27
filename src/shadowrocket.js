@@ -38,6 +38,7 @@ function adapt(u) {
       r`^https?:\/\/api\.zhihu\.com\/distribute\/rhea\/qa_ad_card\/h5\/recommendation\/?(?:[?#]|$) - reject-dict`,
     ];
     u.scripts = u.scripts.map(s => ({ ...s, script: 'zhihu-sr.js', pattern: s.pattern
+      .replace('|search\\/tabs', '|search\\/tabs|search\\/top_search\\/tabs\\/hot\\/items(?:[/?#]|$)')
       .replace('topstory\\/hot-lists', '(?:v4\\/)?topstory\\/hot-lists')
       .replace('|answers\\/\\d+', '|answers\\/(?:v2\\/)?\\d+')
       .replace('|articles\\/\\d+', '|articles\\/(?:v2\\/)?\\d+') }));

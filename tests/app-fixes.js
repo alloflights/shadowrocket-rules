@@ -68,6 +68,20 @@ module.exports = function ({ test, assert, ROOT, files, read, body, sectionOf })
       assert(out.data[0].target.url === normal.target.url && out.paging.next === 'next', '导航/分页丢失');
     });
   }
+  test('知乎热搜结果接入过滤：广告去除，正常热搜与分页保留', () => {
+    const path = 'search/top_search/tabs/hot/items';
+    const endpoint = zh + path + '?limit=20';
+    assert(matches(script('zhihu'), endpoint), '热搜结果接口未接入');
+    assert(!matches(script('zhihu'), zh + path + '-extra'), '误匹配相似路径');
+    const input = { data: [{ id: 'hot-1', type: 'question', title: '正常热搜' }, { type: 'feed_advert' }, { is_ad: true }], paging: { next: 'next', is_end: false } };
+    const out = parse('zhihu-sr.js', endpoint, input);
+    assert(out.data.length === 1 && out.data[0].id === 'hot-1', '热搜广告或正常内容处理错误');
+    assert(out.paging.next === 'next' && out.paging.is_end === false, '热搜分页丢失');
+    for (const module of ['modules/zhihu.sgmodule', 'modules/adblock-ultimate.sgmodule']) {
+      const lines = body(sectionOf(files[module], 'Script'));
+      assert(lines.some(l => { const m = l.match(/pattern=(\S+),script-path=/); return m && new RegExp(m[1]).test(endpoint); }), `${module} 未生成热搜脚本匹配`);
+    }
+  });
   test('知乎回答详情保留问题及正常附件，仅清理商品/MCN 广告', () => {
     const value = { id: 42, question: { id: 7, title: '问题', url: zh + 'questions/7' }, attachment: { type: 'question', id: 7 }, link_cards: [{ type: 'question', url: zh + 'questions/7' }, { type: 'mcn_link_card' }], mcn_link_cards: [{}], content: '<p>正文</p><a class="MCNLinkCard">广告</a>' };
     for (const data of [value, { data: value }]) {
