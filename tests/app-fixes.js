@@ -82,6 +82,22 @@ module.exports = function ({ test, assert, ROOT, files, read, body, sectionOf })
       assert(lines.some(l => { const m = l.match(/pattern=(\S+),script-path=/); return m && new RegExp(m[1]).test(endpoint); }), `${module} 未生成热搜脚本匹配`);
     }
   });
+  test('知乎回答流 next-data：清理嵌套列表中的明确广告，保留正常回答与分页', () => {
+    const endpoint = zh + 'next-data?answer_id=42';
+    const input = { data: { data: [{ id: 'answer-7', type: 'answer', content: '正文' }, { type: 'feed_advert' }, { is_ad: true }], paging: { next: 'next' }, extra: { trace: 'keep' } }, status: 'ok' };
+    assert(matches(script('zhihu'), endpoint), 'next-data 接口未接入');
+    const out = parse('zhihu-sr.js', endpoint, input);
+    assert(out.data.data.length === 1 && out.data.data[0].id === 'answer-7', '嵌套广告未清除或正常回答丢失');
+    assert(out.data.paging.next === 'next' && out.data.extra.trace === 'keep' && out.status === 'ok', '分页或其它字段丢失');
+  });
+  test('知乎实时开屏：清理已知 launch.ads 但保留正常字段', () => {
+    const endpoint = zh + 'commercial_api/real_time_launch_v2';
+    assert(matches(script('zhihu'), endpoint), '实时开屏接口未接入');
+    const input = { launch: JSON.stringify({ ads: [{ id: 'ad' }], version: 'keep' }), status: 'ok' };
+    const out = parse('zhihu-sr.js', endpoint, input);
+    const launch = JSON.parse(out.launch);
+    assert(launch.ads.length === 0 && launch.version === 'keep' && out.status === 'ok', '开屏响应处理异常');
+  });
   test('知乎回答详情保留问题及正常附件，仅清理商品/MCN 广告', () => {
     const value = { id: 42, question: { id: 7, title: '问题', url: zh + 'questions/7' }, attachment: { type: 'question', id: 7 }, link_cards: [{ type: 'question', url: zh + 'questions/7' }, { type: 'mcn_link_card' }], mcn_link_cards: [{}], content: '<p>正文</p><a class="MCNLinkCard">广告</a>' };
     for (const data of [value, { data: value }]) {

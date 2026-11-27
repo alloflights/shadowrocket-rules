@@ -136,6 +136,11 @@
             url.indexOf("/articles/") !== -1
         ) {
             stripTopLevelAdMeta(body);
+            // next-data may wrap the answer list in data.data. Filter only
+            // explicit ad markers and leave its pagination and metadata intact.
+            if (/\/next-data(?:\/|$)/.test(url) && body.data && Array.isArray(body.data.data)) {
+                body.data.data = filterAndCleanZhihuList(body.data.data);
+            }
             if (Array.isArray(body.data)) {
                 body.data = filterAndCleanZhihuList(body.data);
             } else {
