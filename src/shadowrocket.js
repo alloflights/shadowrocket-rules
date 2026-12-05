@@ -47,6 +47,11 @@ function adapt(u) {
       .replace('|answers\\/\\d+', '|answers\\/(?:v2\\/)?\\d+')
       .replace('|articles\\/\\d+', '|articles\\/(?:v2\\/)?\\d+') }));
   }
+  if (u.id === 'coolapk') {
+    // SR-only: documented legacy /v6/dataList ad cards; keep Loon's script unchanged.
+    u.scripts = u.scripts.map(s => ({ ...s, script: 'coolapk-sr.js', pattern: s.name === 'coolapk_feed'
+      ? s.pattern.replace('v6\\/(main\\/', 'v6\\/(dataList(?:[/?#]|$)|main\\/') : s.pattern }));
+  }
   if (u.id === 'xiaohongshu') {
     u.scripts = u.scripts.map(s => ({ ...s, script: 'xiaohongshu-sr.js', pattern: s.pattern.replace('(note\\/', '(note\\/comment\\/(list|sub_comments)|note\\/') }));
     u.desc += ' 小火箭额外处理评论与子评论的图片保存标记；不伪造无水印原图。';

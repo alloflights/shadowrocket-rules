@@ -15,9 +15,9 @@ DOMAIN,ad.api.coolapk.com,REJECT
 ^https?:\/\/api\d*\.coolapk\.com\/v6\/search\?.*type=hotSearch - reject-dict
 
 [Script]
-coolapk_init_req = type=http-request,pattern=^https?:\/\/api\d*\.coolapk\.com\/v6\/main\/init,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/coolapk.js,requires-body=0,timeout=10,script-update-interval=86400
-coolapk_init = type=http-response,pattern=^https?:\/\/api\d*\.coolapk\.com\/v6\/main\/init,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/coolapk.js,requires-body=1,max-size=1048576,timeout=10,script-update-interval=86400
-coolapk_feed = type=http-response,pattern=^https?:\/\/api\d*\.coolapk\.com\/v6\/(main\/(indexV\d+|dataList)|page\/dataList|feed\/(detail|replyList|index)),script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/coolapk.js,requires-body=1,max-size=2097152,timeout=10,script-update-interval=86400
+coolapk_init_req = type=http-request,pattern=^https?:\/\/api\d*\.coolapk\.com\/v6\/main\/init,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/coolapk-sr.js,requires-body=0,timeout=10,script-update-interval=86400
+coolapk_init = type=http-response,pattern=^https?:\/\/api\d*\.coolapk\.com\/v6\/main\/init,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/coolapk-sr.js,requires-body=1,max-size=1048576,timeout=10,script-update-interval=86400
+coolapk_feed = type=http-response,pattern=^https?:\/\/api\d*\.coolapk\.com\/v6\/(dataList(?:[/?#]|$)|main\/(indexV\d+|dataList)|page\/dataList|feed\/(detail|replyList|index)),script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/coolapk-sr.js,requires-body=1,max-size=2097152,timeout=10,script-update-interval=86400
 
 [MITM]
 hostname = %APPEND% api.coolapk.com, api2.coolapk.com

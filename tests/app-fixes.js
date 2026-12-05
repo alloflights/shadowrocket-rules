@@ -155,6 +155,31 @@ module.exports = function ({ test, assert, ROOT, files, read, body, sectionOf })
     assert(out.data.length === 1 && out.data[0].id === 7, '广告识别失效');
   });
 
+  test('酷安 SR：补充通用列表接口，仅过滤明确广告并保留分页', () => {
+    const url = 'https://api.coolapk.com/v6/dataList?page=2';
+    assert(matches(script('coolapk', 'coolapk_feed'), url), '通用列表接口未接入');
+    assert(!matches(script('coolapk', 'coolapk_feed'), 'https://api.coolapk.com/v6/dataListExtra'), '误匹配相似路径');
+    const out = parse('coolapk-sr.js', url, { data: [{ entityType: 'feed', id: 'normal', message: '正常动态' }, { entityType: 'card', entityTemplate: 'sponsorCard' }], paging: { next: 'next' } });
+    assert(out.data.length === 1 && out.data[0].id === 'normal' && out.paging.next === 'next', '过滤或分页异常');
+    for (const rel of ['modules/coolapk.sgmodule', 'modules/adblock-ultimate.sgmodule']) {
+      const lines = body(sectionOf(files[rel], 'Script'));
+      assert(lines.some(l => { const m = l.match(/pattern=(\S+),script-path=(\S+),requires-body=/); return m && m[2].endsWith('/coolapk-sr.js') && new RegExp(m[1]).test(url); }), `${rel} 未生成 SR 列表脚本`);
+    }
+  });
+  test('酷安 SR：init 去除已知开屏位 945，保留首页和其他配置', () => {
+    const url = 'https://api.coolapk.com/v6/main/init';
+    const out = parse('coolapk-sr.js', url, { data: [{ entityId: 945, entityTemplate: 'splashCard' }, { entityId: 6390, entityTemplate: 'configCard', extraDataArr: { 'SplashAd.Type': 'coolapk' }, entities: [{ entityId: 412 }] }, { entityId: 20131, entityTemplate: 'configCard' }] });
+    assert(!out.data.some(x => String(x.entityId) === '945'), '开屏位未移除');
+    assert(out.data.some(x => String(x.entityId) === '6390' && x.entities[0].entityId === 412 && x.extraDataArr['SplashAd.Type'] === ''), '首页配置损坏');
+    assert(out.data.some(x => String(x.entityId) === '20131'), '发现页配置损坏');
+    assert(base.find(u => u.id === 'coolapk').scripts.every(s => s.script === 'coolapk.js'), 'Loon 共享来源被修改');
+    for (const [rel, text] of Object.entries(files).filter(([p]) => p.startsWith('loon/') || p.startsWith('Loon_'))) assert(!text.includes('coolapk-sr.js'), `Loon 产物意外改变：${rel}`);
+    const request = invoke('coolapk-sr.js', url, '', { request: true, headers: { 'If-None-Match': 'stale', 'User-Agent': 'test' } });
+    assert(request.headers && !request.headers['If-None-Match'] && request.headers['User-Agent'] === 'test', '开屏缓存请求处理异常');
+    const invalid = invoke('coolapk-sr.js', url, '<html>');
+    assert(invalid.body === undefined, '非 JSON 未原样放行');
+  });
+
   const xhs = 'https://edith.xiaohongshu.com/api/sns/';
   for (const endpoint of ['v5/note/comment/list?note_id=n', 'v3/note/comment/sub_comments?note_id=n']) {
     test(`小红书 ${endpoint}: 评论/子评论原生保存标记及签名不损坏`, () => {
