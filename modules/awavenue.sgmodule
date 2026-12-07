@@ -4,7 +4,7 @@
 #!homepage=https://github.com/alloflights/shadowrocket-rules
 #!category=去广告
 #!system=ios
-# v3.3.17 · 由 scripts/build.js 自动生成，请勿直接修改
+# v3.4.0 · 由 scripts/build.js 自动生成，请勿直接修改
 
 [Rule]
 # Apple 基础服务固定 DIRECT；不受旧「苹果服务」策略选择影响
@@ -63,6 +63,40 @@ DOMAIN-SUFFIX,up-hl.3g.qq.com,DIRECT
 DOMAIN-SUFFIX,yun-hl.3g.qq.com,DIRECT
 DOMAIN-SUFFIX,wx.gtimg.com,DIRECT
 DOMAIN-SUFFIX,wxs.qq.com,DIRECT
+# 百度通行证 / 贴吧风控保护（避免误拦导致循环掉登录）
+DOMAIN,passport.baidu.com,DIRECT
+DOMAIN,wappass.baidu.com,DIRECT
+DOMAIN,passport.bdimg.com,DIRECT
+DOMAIN,ppui-static-wap.cdn.bcebos.com,DIRECT
+DOMAIN,sofire.baidu.com,DIRECT
+DOMAIN,miao.baidu.com,DIRECT
+DOMAIN,entry.baidu.com,DIRECT
+DOMAIN,fxgate.baidu.com,DIRECT
+DOMAIN,dlswbr.baidu.com,DIRECT
+# 酷安冷启动 SDK 与字节 TNC 调度保护（避免启动阶段重试风暴卡顿）
+DOMAIN,baichuan-sdk.alicdn.com,DIRECT
+DOMAIN,nbsdk-baichuan.alicdn.com,DIRECT
+DOMAIN,baichuan-sdk.taobao.com,DIRECT
+DOMAIN,mazu.m.qq.com,DIRECT
+DOMAIN,tmfmazu.m.qq.com,DIRECT
+DOMAIN,ios.bugly.qq.com,DIRECT
+DOMAIN,tnc0-aliec2.zijieapi.com,DIRECT
+DOMAIN,tnc0-alisc1.zijieapi.com,DIRECT
+DOMAIN,tnc0-bjlgy.zijieapi.com,DIRECT
+DOMAIN,tnc3-aliec2.zijieapi.com,DIRECT
+DOMAIN,tnc3-alisc1.zijieapi.com,DIRECT
+DOMAIN,tnc3-alisc2.zijieapi.com,DIRECT
+DOMAIN,tnc3-bjlgy.zijieapi.com,DIRECT
+DOMAIN,tnc3-aliec1.toutiaoapi.com,DIRECT
+DOMAIN,tnc3-aliec2.toutiaoapi.com,DIRECT
+DOMAIN,tnc3-alisc1.toutiaoapi.com,DIRECT
+DOMAIN,tnc3-bjlgy.toutiaoapi.com,DIRECT
+DOMAIN,tnc3-aliec2.snssdk.com,DIRECT
+DOMAIN,tnc3-alisc1.snssdk.com,DIRECT
+DOMAIN,tnc3-bjlgy.snssdk.com,DIRECT
+DOMAIN,tnc3-aliec2.bytedance.com,DIRECT
+DOMAIN,tnc3-alisc1.bytedance.com,DIRECT
+DOMAIN,tnc3-bjlgy.bytedance.com,DIRECT
 # ==================== 关键服务保护（先于第三方广告规则，防止误杀登录 / 支付 / 购票） ====================
 DOMAIN-SUFFIX,12306.cn,DIRECT
 DOMAIN-SUFFIX,95306.cn,DIRECT

@@ -1,0 +1,3 @@
+{
+  "install": "command -v jq >/dev/null 2>&1 || (sudo apt-get update && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y jq) && node -v && jq --version && npm run check"
+}

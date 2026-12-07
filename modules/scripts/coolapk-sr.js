@@ -1,44 +1,46 @@
 /**
- * 酷安 (Coolapk) 去广告 v3（Shadowrocket 专用）
+ * 酷安 (Coolapk) 去广告 v4（Shadowrocket 专用）
  *
- * 开屏根因（v2 的 “广告不加载但仍停在开屏页、要点跳过” 问题）：
- *   酷安自营开屏不是第三方 SDK，而是 /v6/main/init 下发的第一张 entityTemplate=imageCard 卡片，
- *   客户端拿到它就会画出带“跳过”按钮的开屏页；v2 只把图片 reject 掉，于是出现“空白开屏 + 跳过”。
- *   v3 直接从 init 中删除 imageCard，并改写配置卡 (entityId 6390) 的 SplashAd.* 参数：
- *     SplashAd.Type = ""        → 不启用任何开屏广告类型
- *     SplashAd.timeout = "0"    → 开屏等待 0 秒
- *     SplashAd.Expires = 9999999999 → 热启动(切回前台)开屏间隔拉满
- *     SplashAd.onResume = "0"   → 关闭切回前台开屏
- *   同时在请求阶段去掉 If-None-Match / If-Modified-Since，避免 304 让客户端继续用旧缓存。
- *
- * 信息流：只依据明确的广告信号（模板名 / 已知广告位 entityId / 广告标记字段）删除卡片，
- * 不做关键词猜测，避免误删正常动态与 Tab。
- *
- * 兼容 Shadowrocket / Surge / Loon / Stash；任何异常都原样放行。
+ * 修复重点：
+ * 1. 请求阶段 (/v6/main/init)：移除 If-None-Match / If-Modified-Since 并强制 Cache-Control: no-cache，杜绝 304 复活开屏缓存；
+ * 2. 响应阶段 (/v6/main/init)：移除 944 / 945 / imageCard 开屏卡，保留 6390 首页配置并关闭全部 SplashAd.* 参数，
+ *    从 20131 发现页配置移除“酷品”推广入口，并清理响应缓存头（设置 Cache-Control: no-store）；
+ * 3. 信息流与详情：补齐 imageScaleCard 横幅广告、relationRows 关联推广、嵌套 replyRows 广告回复，
+ *    扩展覆盖 /v6/dataList、/v6/feed/dataList、/v6/search、/v6/topic/newTagDetail；
+ * 4. 脏标记早退：未修改响应体时直接 $done({}) 原样放行，减少序列化与内存开销。
  */
 (function () {
     var url = (typeof $request !== "undefined" && $request && $request.url) ? String($request.url) : "";
     var isResponse = typeof $response !== "undefined" && $response !== null && $response !== undefined;
 
-    // ---------- 请求阶段：init 去缓存校验头 ----------
+    // ---------- 请求阶段：init 去缓存校验头并禁用缓存 ----------
     if (!isResponse) {
         try {
-            if (/\/v6\/main\/init/i.test(url) && $request.headers) {
+            if (/\/v6\/main\/init/i.test(url)) {
+                var reqHeaders = ($request && $request.headers) ? $request.headers : {};
                 var headers = {};
-                var changed = false;
-                Object.keys($request.headers).forEach(function (k) {
+                var hasCacheControl = false;
+                Object.keys(reqHeaders).forEach(function (k) {
                     var lk = k.toLowerCase();
                     if (lk === "if-none-match" || lk === "if-modified-since") {
-                        changed = true;
                         return;
                     }
-                    headers[k] = $request.headers[k];
+                    if (lk === "cache-control") {
+                        headers[k] = "no-cache";
+                        hasCacheControl = true;
+                        return;
+                    }
+                    headers[k] = reqHeaders[k];
                 });
-                return $done(changed ? { headers: headers } : {});
+                if (!hasCacheControl) headers["Cache-Control"] = "no-cache";
+                return $done({ headers: headers });
             }
         } catch (e) {}
         return $done({});
     }
+
+    var status = typeof $response.status === "number" ? $response.status : $response.statusCode;
+    if (typeof status === "number" && status >= 300) return $done({});
 
     var body = $response.body;
     if (!body || typeof body !== "string") return $done({});
@@ -51,8 +53,8 @@
     }
     if (!obj || typeof obj !== "object") return $done({});
 
+    var modified = false;
     var AD_TEMPLATES = /^(?:sponsorCard|sponsorCardV\d+|feedSponsorCard|detailSponsorCard|replySponsorCard|hotSponsorCard|adCard|feedAd|nativeAd|sdkAd|goodsCard|goodsGridCard|goodsListCard|coolowCard)$/i;
-    // 社区长期验证的首页 / 列表广告位
     var AD_ENTITY_IDS = { 8639: 1, 29349: 1, 33006: 1, 32557: 1, 13635: 1 };
     var AD_TITLES = /^(?:酷安热搜|精选配件|酷品好物|赞助|广告)$/;
     var AD_FLAGS = ["is_ad", "isAd", "is_feed_ad", "isFeedAd", "ad_id", "adId", "raw_ad_data", "sdk_ad"];
@@ -61,10 +63,12 @@
         return v === true || v === 1 || (typeof v === "string" && v !== "" && v !== "0" && v !== "false");
     }
 
-    function isAdItem(item) {
+    function isAdItem(item, isPageDataList) {
         if (!item || typeof item !== "object" || Array.isArray(item)) return false;
         if (item.entityTemplate === "configCard") return false;
-        if (AD_TEMPLATES.test(String(item.entityTemplate || ""))) return true;
+        var tpl = String(item.entityTemplate || "");
+        if (AD_TEMPLATES.test(tpl)) return true;
+        if (tpl === "imageScaleCard" && (isPageDataList || String(item.entityType || "") === "card")) return true;
         if (String(item.entityType || "").toLowerCase() === "ad") return true;
         if (AD_ENTITY_IDS[Number(item.entityId)]) return true;
         var title = String(item.title || "").trim();
@@ -77,17 +81,26 @@
         return false;
     }
 
-    function filterList(list) {
+    function filterList(list, isPageDataList) {
         if (!Array.isArray(list)) return list;
         var out = [];
         for (var i = 0; i < list.length; i++) {
             var item = list[i];
-            if (isAdItem(item)) continue;
-            // 卡片里嵌套的广告子项
+            if (isAdItem(item, isPageDataList)) {
+                modified = true;
+                continue;
+            }
             if (item && typeof item === "object" && Array.isArray(item.entities) && item.entityTemplate !== "configCard") {
                 var before = item.entities.length;
-                item.entities = item.entities.filter(function (e) { return !isAdItem(e); });
-                if (before > 0 && item.entities.length === 0 && String(item.entityType || "") === "card") continue;
+                var nextEnts = item.entities.filter(function (e) { return !isAdItem(e, isPageDataList); });
+                if (nextEnts.length !== before) {
+                    item.entities = nextEnts;
+                    modified = true;
+                }
+                if (before > 0 && item.entities.length === 0 && String(item.entityType || "") === "card") {
+                    modified = true;
+                    continue;
+                }
             }
             out.push(item);
         }
@@ -101,12 +114,35 @@
             if (k.indexOf("SplashAd.") === 0) has = true;
         });
         if (!has) return false;
-        map["SplashAd.Type"] = "";
-        map["SplashAd.timeout"] = "0";
-        map["SplashAd.Timeout"] = "0";
-        map["SplashAd.Expires"] = 9999999999;
-        map["SplashAd.onResume"] = "0";
-        return true;
+        var corePatches = {
+            "SplashAd.Type": "",
+            "SplashAd.timeout": "0",
+            "SplashAd.Timeout": "0",
+            "SplashAd.Expires": 9999999999,
+            "SplashAd.onResume": "0"
+        };
+        var extraPatches = {
+            "SplashAd.leaveTime": 9999999999,
+            "SplashAd.enable": "0",
+            "SplashAd.show": "0",
+            "SplashAd.coldStart": "0",
+            "SplashAd.hotStart": "0"
+        };
+        var changed = false;
+        Object.keys(corePatches).forEach(function (k) {
+            if (map[k] !== corePatches[k]) {
+                map[k] = corePatches[k];
+                changed = true;
+            }
+        });
+        Object.keys(extraPatches).forEach(function (k) {
+            if (Object.prototype.hasOwnProperty.call(map, k) && map[k] !== extraPatches[k]) {
+                map[k] = extraPatches[k];
+                changed = true;
+            }
+        });
+        if (changed) modified = true;
+        return changed;
     }
 
     function patchInit(data) {
@@ -118,18 +154,34 @@
                 out.push(item);
                 continue;
             }
-            // Known splash slot 945 is not always an imageCard. Keep 6390,
-            // the homepage configuration, and its tabs intact.
-            if (String(item.entityId) === "945" || item.entityTemplate === "imageCard") continue;
-            var isConfig = String(item.entityId) === "6390";
-            if (item.extraDataArr && typeof item.extraDataArr === "object" && !Array.isArray(item.extraDataArr)) {
-                patchSplashMap(item.extraDataArr, isConfig);
+            var eid = String(item.entityId);
+            if (eid === "944" || eid === "945" || item.entityTemplate === "imageCard") {
+                modified = true;
+                continue;
+            }
+            var isConfig = eid === "6390";
+            if (isConfig && item.extraDataArr && typeof item.extraDataArr === "object" && !Array.isArray(item.extraDataArr)) {
+                patchSplashMap(item.extraDataArr, true);
+            } else if (item.extraDataArr && typeof item.extraDataArr === "object" && !Array.isArray(item.extraDataArr)) {
+                patchSplashMap(item.extraDataArr, false);
             }
             if (typeof item.extraData === "string" && item.extraData.indexOf("{") === 0) {
                 try {
                     var extra = JSON.parse(item.extraData);
-                    if (patchSplashMap(extra, isConfig)) item.extraData = JSON.stringify(extra);
+                    if (patchSplashMap(extra, isConfig)) {
+                        item.extraData = JSON.stringify(extra);
+                    }
                 } catch (e) {}
+            }
+            // 发现页配置 20131：移除“酷品”推广入口，保留“酷图”等正常标签
+            if (eid === "20131" && Array.isArray(item.entities)) {
+                var nextDiscover = item.entities.filter(function (ent) {
+                    return !(ent && typeof ent === "object" && String(ent.title || "").trim() === "酷品");
+                });
+                if (nextDiscover.length !== item.entities.length) {
+                    item.entities = nextDiscover;
+                    modified = true;
+                }
             }
             out.push(item);
         }
@@ -139,24 +191,56 @@
     function clearFields(target, fields) {
         if (!target || typeof target !== "object") return;
         for (var i = 0; i < fields.length; i++) {
-            if (Object.prototype.hasOwnProperty.call(target, fields[i])) target[fields[i]] = [];
+            var f = fields[i];
+            if (Object.prototype.hasOwnProperty.call(target, f)) {
+                var val = target[f];
+                if (!Array.isArray(val) || val.length > 0) {
+                    target[f] = [];
+                    modified = true;
+                }
+            }
         }
     }
 
     function filterReplies(list) {
         if (!Array.isArray(list)) return list;
-        return list.filter(function (r) {
-            return r && typeof r === "object" && r.id && !isAdItem(r);
+        var out = [];
+        for (var i = 0; i < list.length; i++) {
+            var r = list[i];
+            if (!r || typeof r !== "object" || !r.id || isAdItem(r, false)) {
+                modified = true;
+                continue;
+            }
+            if (Array.isArray(r.replyRows)) {
+                r.replyRows = filterReplies(r.replyRows);
+            }
+            out.push(r);
+        }
+        return out;
+    }
+
+    function cleanInitHeaders(rawHeaders) {
+        if (!rawHeaders || typeof rawHeaders !== "object") return undefined;
+        var drop = { "etag": 1, "last-modified": 1, "content-length": 1, "content-encoding": 1, "transfer-encoding": 1, "cache-control": 1 };
+        var out = {};
+        Object.keys(rawHeaders).forEach(function (k) {
+            if (!drop[k.toLowerCase()]) out[k] = rawHeaders[k];
         });
+        out["Cache-Control"] = "no-store";
+        return out;
     }
 
     try {
-        if (/\/v6\/main\/init/i.test(url)) {
+        var isInit = /\/v6\/main\/init/i.test(url);
+        if (isInit) {
             obj.data = patchInit(obj.data);
         } else if (/\/v6\/feed\/detail/i.test(url)) {
             var d = obj.data;
             if (d && typeof d === "object") {
                 clearFields(d, ["detailSponsorCard", "hotSponsorCard", "feedSponsorCard", "sponsorCard", "include_goods", "include_goods_ids", "goodsList"]);
+                if (Array.isArray(d.relationRows)) {
+                    d.relationRows = filterList(d.relationRows, false);
+                }
                 d.hotReplyRows = filterReplies(d.hotReplyRows);
                 d.topReplyRows = filterReplies(d.topReplyRows);
                 d.replyRows = filterReplies(d.replyRows);
@@ -164,13 +248,22 @@
         } else if (/\/v6\/feed\/replyList/i.test(url)) {
             obj.data = filterReplies(obj.data);
         } else if (/\/v6\/search\?.*type=hotSearch/i.test(url)) {
-            obj.data = [];
+            if (Array.isArray(obj.data) && obj.data.length > 0) {
+                obj.data = [];
+                modified = true;
+            }
         } else if (Array.isArray(obj.data)) {
-            // /main/indexV8、/page/dataList、/main/dataList、/feed/* 列表等
-            obj.data = filterList(obj.data);
+            var isPageDataList = /\/v6\/page\/dataList/i.test(url);
+            obj.data = filterList(obj.data, isPageDataList);
         }
-        $done({ body: JSON.stringify(obj) });
+
+        if (!modified) return $done({});
+        var result = { body: JSON.stringify(obj) };
+        if (isInit && $response.headers) {
+            result.headers = cleanInitHeaders($response.headers);
+        }
+        return $done(result);
     } catch (e) {
-        $done({});
+        return $done({});
     }
 })();

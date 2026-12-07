@@ -1,5 +1,12 @@
 # 维护说明（v3）
 
+## v3.4.0（Shadowrocket 专项升级与环境配置；Loon 保持 v3.3.1 不变）
+- **云端环境配置**：新增 `.agents/environment.json`（repo 级幂等 `install` 环境配置），并在 `package.json` 新增 `npm run sync:v2fly`（从 MIT 协议 `v2fly/domain-list-community` 同步分流清单到 `src/sr-data/v2fly-routing.json`）。
+- **贴吧（SR 专用）**：`src/shadowrocket.js` 放行百度通行证与风控域名（`passport.baidu.com`, `wappass.baidu.com`, `passport.bdimg.com`, `ppui-static-wap.cdn.bcebos.com`, `sofire.baidu.com`, `miao.baidu.com`, `entry.baidu.com`, `fxgate.baidu.com`, `dlswbr.baidu.com`）先于 `AWAvenue`；SR 仅对 `tiebac.baidu.com` 启用 MITM（移除 `tieba.baidu.com` / `c.tieba.baidu.com`），不再拦截 `c/s/log`，并使 `tieba_json` 与 `tieba_proto` 正则严格互斥；新增 `modules/scripts/tieba-json-sr.js` 与 `modules/scripts/tieba-proto-sr.js`（保留 `recent_client_info`、`scheme_whitelist`、`push_strategy_new`、`activity_switch`、`video_report_config`、`lcs_strategy.conn_conf`、`cloud_control_data_info` 等核心字段，`banner_list` 仅外科手术剥离广告子项，引入 `modified` 脏标记早退及二进制响应头清理）。提示：Shadowrocket 需保持开启 HTTPS 解密并关闭「通过 HTTP/2 进行中间人攻击」。
+- **酷安（SR 专用）**：`src/shadowrocket.js` 提前 `DIRECT` 放行阿里百川（`baichuan-sdk.*`, `nbsdk-baichuan.*`）、Bugly（`mazu.m.qq.com`, `tmfmazu.m.qq.com`, `ios.bugly.qq.com`）及字节 TNC 调度域（防止启动期重试风暴卡死）；新增 `modules/scripts/coolapk-sr.js`（剥除 `/v6/main/init` 请求 `If-None-Match` / `If-Modified-Since` 并注入 response `Cache-Control: no-store`，清理 `944` / `945` / `imageCard` / `imageScaleCard` / `20131-酷品`，补全 5 核心+可选 `SplashAd.*` 字段，清理 `relationRows` 及嵌套 `replyRows`，覆盖 `/v6/dataList`、`/v6/feed/dataList`、`/v6/search`、`/v6/topic/newTagDetail`）与 `modules/scripts/direct-link-sr.js`（支持 `www.coolapk.com/link` 外链直跳）。
+- **B 站与 O(1) 去广告加速（SR 专用）**：新增 `modules/scripts/bilibili-json-sr.js` 覆盖 `app.bilibili.com` 与 `app.biliapi.net`；`src/shadowrocket.js` 新增 `optimizeAdRules()`，在 `adblock-ultimate.sgmodule` 与 `adblock.sgmodule` 中消除被上级通配符遮蔽的冗余 `REJECT`（0 shadowed REJECT），并按 `PROTECT -> AWAvenue -> O(1) DOMAIN/DOMAIN-SUFFIX -> IP-CIDR -> QUIC AND -> 线性关键词/UA/正则` 排序；`src/profile.js` 新增 `srHost` 补充高频直连 CDN `server:system`。
+- **分流完善（SR 专用，平衡速度与低内存方案）**：通过 `scripts/sync-v2fly.js` 引入 2026 年 AI/学术（排除 `.ir`）/开发云/国内大模型补缺，并在 `China_Domain.list` 后、`GEOIP,CN,DIRECT` 前挂载轻量高速 O(1) `DOMAIN-SET`（`gfw.txt`、`Proxy_Domain.list`、`GlobalMedia_Domain.list`）及 `GlobalScholar.list`、`Discord.list`，兼顾命中率与手机端首包/内存占用；Loon（`Loon_LazyGroup.conf` 及 `loon/`）未作任何修改。
+
 ## 抖音广告网络层补充（未变更版本号）
 - 按用户要求加强 Shadowrocket 抖音广告、试玩广告和归因拦截，独立模块与全量 / 轻量模块同步；会影响其他字节系应用、广告投放后台、分享链接与部分购物功能。
 - 参考 douyin-lite @ fd19cea26e6b1c793024e5ecae98c90f3513e665 和 v2fly/domain-list-community @ 1daade8c4bb957d21d1f5c09c2b050d699e8e96c 的广告域名列表；许可证见 third_party/。
