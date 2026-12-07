@@ -223,7 +223,7 @@ function buildConf({ file, title, desc, groups, policyMap }) {
     '[Rule]',
     ...confRules(policyMap),
     '',
-    profile.host,
+    profile.srHost || profile.host,
   );
   return out.join('\n');
 }
@@ -270,9 +270,16 @@ function buildModules() {
   }
   files['modules/adblock-ultimate.sgmodule'] = moduleText({
     name: '全量去广告 (AdBlock Ultimate)',
-    desc: '与主配置配套的去广告总模块：AWAvenue + 广告联盟/遥测/HTTPDNS/阿里 AMDC 拦截 + 全部 App 专项去广告（闲鱼、淘宝、京东、滴滴、酷安、知乎、微博、B站、小红书、贴吧、网盘、高德、斗鱼、夸克、转转、微店、公众号等）。已包含同源生成的 App 与浏览增强模块，请勿重复叠加；抖音 / TikTok / 微信 / BoxJS 等静态模块独立按需开启。需开启 HTTPS 解密。',
+    desc: '与主配置配套的去广告总模块：AWAvenue + 广告联盟/遥测/HTTPDNS/阿里 AMDC 拦截 + 全部 App 专项去广告（闲鱼、淘宝、京东、滴滴、酷安、知乎、微博、B站、小红书、贴吧、网盘、高德、斗鱼、夸克、转转、微店、公众号等）。已包含同源生成的 App 与浏览增强模块，请勿重复叠加；抖音 / TikTok / 微信 / BoxJS 等静态模块独立按需开启。需开启 HTTPS 解密（使用贴吧请关闭“通过 HTTP/2 进行中间人攻击”）。',
     category: '去广告',
-    rules: dedupe([...apple.guardRules(), ...sr.guardRules(), ...section('HTTPS 解密主机 QUIC 回落 TCP'), ...quicRules(units), ...criticalGuard(srAds), ...srAds]),
+    rules: dedupe(sr.optimizeAdRules({
+      appleGuards: apple.guardRules(),
+      srGuards: sr.guardRules(),
+      criticalGuards: criticalGuard(srAds),
+      awavenueRule: AWAVENUE_RULE,
+      adLines: srAds,
+      quicLines: quicRules(units),
+    })),
     rewrites: rewriteBody(units),
     bodyRewrites: bodyRewriteBody(units),
     scripts: scriptBody(units),
@@ -283,7 +290,13 @@ function buildModules() {
     name: '广告联盟拦截 (AdBlock Lite)',
     desc: '仅分流层拦截：AWAvenue 秋风规则 + 穿山甲 / 优量汇 / 百青藤 / 快手 / Sigmob 等广告联盟与遥测。无需 HTTPS 解密，零额外延迟。',
     category: '去广告',
-    rules: dedupe([...apple.guardRules(), ...sr.guardRules(), ...criticalGuard(srGlobalAds), AWAVENUE_RULE, ...srGlobalAds]),
+    rules: dedupe(sr.optimizeAdRules({
+      appleGuards: apple.guardRules(),
+      srGuards: sr.guardRules(),
+      criticalGuards: criticalGuard(srGlobalAds),
+      awavenueRule: AWAVENUE_RULE,
+      adLines: srGlobalAds,
+    })),
   });
   files['modules/awavenue.sgmodule'] = moduleText({
     name: 'AWAvenue 秋风广告规则',
@@ -295,16 +308,16 @@ function buildModules() {
   const toProxy = (l) => mapPolicy(l, profile.AIO_POLICY);
   files['modules/ai-services.sgmodule'] = moduleText({
     name: 'AI 服务分流',
-    desc: 'OpenAI / Claude / Gemini / Meta AI / Grok / Perplexity / Cursor 等走代理，国内大模型直连。',
+    desc: 'OpenAI / Claude / Gemini / Meta AI / Grok / Perplexity / Cursor / Windsurf 等走代理，国内大模型直连。',
     category: '分流',
-    rules: dedupe(readList('20-ai.list').map(toProxy)),
+    rules: dedupe(sr.pruneRoutingConflicts(sr.injectRouting(readList('20-ai.list'), { includeDomainSets: false })).map(toProxy)),
   });
   files['modules/overseas-top500.sgmodule'] = moduleText({
     name: '海外常用应用与网站分流',
     desc: '海外资讯、学术、开发者云服务（含 Notion）、流媒体、Edge / 必应与常见海外 TLD 走代理；Klook / Adobe / Canva / Zoom / Xmind 等国内可直连的境外品牌直连。',
     category: '分流',
-    rules: dedupe(sr.notionProxy(['30-academic.list', '40-overseas-apps.list', '50-dev-cloud.list', '60-global-media.list', '70-intl-tld.list']
-      .flatMap((f) => ['', ...readList(f)])).map(toProxy)),
+    rules: dedupe(sr.pruneRoutingConflicts(sr.injectRouting(sr.notionProxy(['30-academic.list', '40-overseas-apps.list', '50-dev-cloud.list', '60-global-media.list', '70-intl-tld.list']
+      .flatMap((f) => ['', ...readList(f)])), { includeDomainSets: false })).map(toProxy)),
   });
   return files;
 }

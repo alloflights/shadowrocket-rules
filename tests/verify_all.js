@@ -839,6 +839,7 @@ require('./sr-douyin-notion')({ test, assert, files, read, body, sectionOf, rout
 require('./sr-pdd')({ test, assert, files, read, body, sectionOf, routeOf });
 require('./sr-xiaohongshu')({ test, assert, files, body, sectionOf, run });
 require('./apple-services')({ test, assert, files, read, body, sectionOf, routeOf, globMatches });
+require('./sr-upgrade')({ test, assert, ROOT, files, read, body, sectionOf, routeOf });
 
 console.log(`\n${pass} 通过, ${fail} 失败`);
 process.exit(fail ? 1 : 0);

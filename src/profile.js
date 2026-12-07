@@ -183,4 +183,27 @@ localhost = 127.0.0.1
 *.baidupcs.com = server:system
 `;
 
-module.exports = { general, proxyGroups, AIO_POLICY, host, CRITICAL, criticalPatterns, SKIP_PROXY, ALWAYS_REAL_IP, TUN_EXCLUDED };
+// Shadowrocket 专用扩展：追加高频国内社区 / 图床 / API 域名，直连本地运营商 DNS 边缘节点
+const srHost = `${host}*.xhscdn.com = server:system
+*.zhimg.com = server:system
+*.sinaimg.cn = server:system
+*.weibocdn.com = server:system
+*.xmcdn.com = server:system
+*.douyinpic.com = server:system
+*.byteimg.com = server:system
+*.gtimg.cn = server:system
+*.gtimg.com = server:system
+*.126.net = server:system
+*.tbcdn.cn = server:system
+*.taobaocdn.com = server:system
+*.qiyipic.com = server:system
+*.ykimg.com = server:system
+*.coolapk.com = server:system
+*.coolapkmarket.com = server:system
+*.biliimg.com = server:system
+tiebac.baidu.com = server:system
+api.coolapk.com = server:system
+api2.coolapk.com = server:system
+`;
+
+module.exports = { general, proxyGroups, AIO_POLICY, host, srHost, CRITICAL, criticalPatterns, SKIP_PROXY, ALWAYS_REAL_IP, TUN_EXCLUDED };
