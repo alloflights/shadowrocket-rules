@@ -154,6 +154,23 @@ module.exports = function ({ test, assert, ROOT, files, read, body, sectionOf })
     const out = parse('zhihu-sr.js', zh + 'topstory/recommend', { data: [{ extra: '{"is_ad":"1"}' }, { brief: '{"type":"sdk_ad"}' }, { target: { url: 'https://s.click.taobao.com/id' } }, { type: 'answer', id: 7 }] });
     assert(out.data.length === 1 && out.data[0].id === 7, '广告识别失效');
   });
+  test('知乎：64 位雪花 ID 与翻页游标原样保留，避免问题详情打不开与刷到重复', () => {
+    const qid = '1958234918234918234', aid = '1958234918234918235', cursor = '1958234918234918239';
+    const rawFeed = `{"data":[{"id":${aid},"offset":${cursor},"type":"feed","ad_info":{"is_ad":false,"ad_id":0},"target":{"id":${aid},"type":"answer","title":"__ZH_NUM_0__","question":{"id":${qid},"type":"question"}}},{"type":"feed_advert","id":1958234918234918299}],"query_info":{"cursor":${cursor},"is_ad":false},"paging":{"next":"https://api.zhihu.com/topstory/recommend?after_id=${cursor}","is_end":false}}`;
+    for (const ep of ['topstory/recommend', 'feed-root/sections/query/v2', 'questions/1958234918234918234/feeds']) {
+      const out = invoke('zhihu-sr.js', zh + ep, rawFeed).body;
+      assert(out.includes(`"id":${qid}`) && out.includes(`"id":${aid}`) && out.includes(`"offset":${cursor}`), `${ep} 大整数精度丢失`);
+      assert(out.includes('"title":"__ZH_NUM_0__"'), `${ep} 占位符冲突`);
+      assert(!out.includes('feed_advert') && out.includes(`"cursor":${cursor}`), `${ep} 广告未删或 query_info 丢失`);
+    }
+    const rawRender = `{"data":{"data":[{"id":${aid},"type":"answer","question":{"id":${qid}}},{"type":"feed_advert"}],"paging":{"next":"n","cursor":${cursor}}}}`;
+    const renderOut = invoke('zhihu-sr.js', zh + 'next-render?question_id=' + qid, rawRender).body;
+    assert(renderOut.includes(`"id":${qid}`) && renderOut.includes(`"cursor":${cursor}`) && !renderOut.includes('feed_advert'), 'next-render 嵌套过滤或大整数异常');
+    const cleanRaw = `{"data":[{"id":${aid},"question":{"id":${qid}}}]}`;
+    assert(invoke('zhihu-sr.js', zh + 'topstory/recommend', cleanRaw).body === cleanRaw, '无修改响应未原样返回');
+    const activeAd = parse('zhihu-sr.js', zh + 'topstory/recommend', { data: [{ id: 1, ad_info: { ad_id: '123' } }, { id: 2, ad_info: { is_ad: false, ad_id: 0 } }] });
+    assert(activeAd.data.length === 1 && activeAd.data[0].id === 2, '空占位 ad_info 误杀或真广告漏删');
+  });
 
   test('酷安 SR：补充通用列表接口，仅过滤明确广告并保留分页', () => {
     const url = 'https://api.coolapk.com/v6/dataList?page=2';

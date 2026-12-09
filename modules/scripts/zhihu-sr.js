@@ -16,7 +16,36 @@
     }
 
     try {
-        var body = JSON.parse($response.body);
+        // Preserve JSON numbers beyond Number.MAX_SAFE_INTEGER (e.g. 19-digit
+        // Snowflake question/answer/feed IDs and cursors) so JSON.parse does
+        // not round them and break question navigation or feed deduplication.
+        var source = String($response.body);
+        var tokenRe = /"(?:[^"\\]|\\[\s\S])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+        var prefix = "__ZH_NUM_";
+        while (source.indexOf(prefix) !== -1) {
+            prefix += "X";
+        }
+        var exactNumbers = [];
+        var prepared = source.replace(tokenRe, function (token) {
+            if (token.charAt(0) === '"') return token;
+            if (/^-?\d{16,}$/.test(token)) {
+                var num = Number(token);
+                if (!isFinite(num) || Math.abs(num) > 9007199254740991) {
+                    var idx = exactNumbers.push(token) - 1;
+                    return '"' + prefix + idx + '__"';
+                }
+            } else if (!isFinite(Number(token))) {
+                var infIdx = exactNumbers.push(token) - 1;
+                return '"' + prefix + infIdx + '__"';
+            }
+            return token;
+        });
+        var body = JSON.parse(prepared);
+        if (!body || typeof body !== "object") {
+            $done({});
+            return;
+        }
+        var originalBody = JSON.stringify(body);
 
         // 1. 新版广告样式、MCN带货卡接口与边缘广告服务直接返回合规空结构
         if (
@@ -136,9 +165,9 @@
             url.indexOf("/articles/") !== -1
         ) {
             stripTopLevelAdMeta(body);
-            // next-data may wrap the answer list in data.data. Filter only
+            // next-data / next-render may wrap the answer list in data.data. Filter only
             // explicit ad markers and leave its pagination and metadata intact.
-            if (/\/next-data(?:\/|$)/.test(url) && body.data && Array.isArray(body.data.data)) {
+            if (/\/next-(?:data|render)(?:\/|$)/.test(url) && body.data && Array.isArray(body.data.data)) {
                 body.data.data = filterAndCleanZhihuList(body.data.data);
             }
             if (Array.isArray(body.data)) {
@@ -191,7 +220,18 @@
             }
         }
 
-        $done({ body: JSON.stringify(body) });
+        var result = JSON.stringify(body);
+        if (result === originalBody) {
+            $done({ body: source });
+        } else {
+            if (exactNumbers.length > 0) {
+                var exactPattern = new RegExp('"' + prefix + '(\\d+)__"', "g");
+                result = result.replace(exactPattern, function (_, idx) {
+                    return exactNumbers[Number(idx)];
+                });
+            }
+            $done({ body: result });
+        }
     } catch (e) {
         $done({});
     }
@@ -210,9 +250,7 @@
         delete root.mcn_info;
         delete root.mcn_link_cards;
         delete root.ecommerce_info;
-        if (root.query_info && (flag(root.query_info.is_ad) || nonempty(root.query_info.commercial_info) || root.query_info.type === "commercial")) {
-            delete root.query_info;
-        }
+        // query_info may carry refresh/pagination context; leave it intact.
     }
 
     function filterAndCleanZhihuList(list) {
@@ -285,10 +323,23 @@
      * 判断是否为知乎商业广告、京东(JAD/京东联盟)或阿里妈妈(Tanx/淘宝联盟)推广卡片
      */
     function flag(v) { return v === true || v === 1 || v === "1" || v === "true"; }
-    function nonempty(v) {
+    function nonempty(v, depth) {
         if (v === null || v === undefined || v === false || v === 0 || v === "0" || v === "false" || v === "") return false;
-        if (Array.isArray(v)) return v.length > 0;
-        if (typeof v === "object") return Object.keys(v).length > 0;
+        var d = depth || 0;
+        if (d > 4) return true;
+        if (Array.isArray(v)) {
+            for (var i = 0; i < v.length; i++) {
+                if (nonempty(v[i], d + 1)) return true;
+            }
+            return false;
+        }
+        if (typeof v === "object") {
+            var keys = Object.keys(v);
+            for (var k = 0; k < keys.length; k++) {
+                if (nonempty(v[keys[k]], d + 1)) return true;
+            }
+            return false;
+        }
         return true;
     }
     function adType(v) {
