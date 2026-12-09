@@ -20,7 +20,7 @@
         // Snowflake question/answer/feed IDs and cursors) so JSON.parse does
         // not round them and break question navigation or feed deduplication.
         var source = String($response.body);
-        var tokenRe = /"(?:[^"\\]|\\[\s\S])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
+        var tokenRe = /"(?:[^"\\]+|\\[\s\S])*"|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?/g;
         var prefix = "__ZH_NUM_";
         while (source.indexOf(prefix) !== -1) {
             prefix += "X";
