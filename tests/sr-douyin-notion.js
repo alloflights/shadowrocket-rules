@@ -19,8 +19,18 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
         assert(hit && /^REJECT/.test(hit.policy), `${host} 未拦截：${hit && hit.rule}`);
       }
     });
-    test(`${rel}：抖音增长任务、广告机房变体与推广图标被拦截`, () => {
-      for (const host of ['polaris3-normal-zb.zijieapi.com', 'polaris5-normal-lq.zijieapi.com', 'ads5-normal-zb.zijieapi.com', 'log3-misc-hl.amemv.com', 'mon0-misc-hl.amemv.com', 'p3-developer.bytemaimg.com', 'p26-developer.bytemaimg.com']) {
+    test(`${rel}：抖音增长任务、广告机房变体、小黄车电商与小游戏推广被拦截`, () => {
+      for (const host of [
+        'polaris3-normal-zb.zijieapi.com', 'polaris5-normal-lq.zijieapi.com', 'polaris6-normal-hl.zijieapi.com',
+        'ads5-normal-zb.zijieapi.com', 'ads6-normal-hl.zijieapi.com', 'ads9-normal-lf.amemv.com',
+        'minigame3-normal-hl.zijieapi.com', 'minigame5-normal-lf.zijieapi.com', 'minigame.zijieapi.com',
+        'microgame3-normal-hl.zijieapi.com', 'microapp.zijieapi.com', 'game3-normal-hl.zijieapi.com',
+        'p6-developer-sign.bytemaimg.com', 'lf3-static.bytemastatic.com', 'developer.toutiao.com', 'bytegame.com',
+        'abtest3-misc-hl.zijieapi.com', 'mssdk5-normal-zb.zijieapi.com',
+        'haohuo.jinritemai.com', 'ec.snssdk.com', 'zlink.ugsdk.cn', 'activity-ag.awemeughun.com',
+        'p6-ad-sign.byteimg.com', 'lf-ad-ies.bytecdn.cn',
+        'log3-misc-hl.amemv.com', 'mon0-misc-hl.amemv.com', 'p3-developer.bytemaimg.com', 'p26-developer.bytemaimg.com',
+      ]) {
         const hit = routeOf(rules, host);
         assert(hit && /^REJECT/.test(hit.policy), `${host} 未拦截`);
       }
