@@ -70,11 +70,20 @@ function adapt(u) {
   }
   return u;
 }
-// Remove only the five obsolete SR rejections now explicitly protected above.
+// Remove obsolete SR rejections now explicitly protected above (plus ByteDance mssdk/abtest
+// which break Metasec signing & comment loading when blocked across all datacenters).
 // Keep the shared ad source byte-identical for Loon.
-const obsolete = new Set(['DOMAIN,dns.weixin.qq.com,REJECT', 'DOMAIN,dns.weixin.qq.com.cn,REJECT', 'DOMAIN,aedns.weixin.qq.com,REJECT', 'DOMAIN-SUFFIX,wxsnsdy.wxs.qq.com,REJECT', 'DOMAIN-SUFFIX,wxsnsdythumb.wxs.qq.com,REJECT']);
+const obsolete = new Set([
+  'DOMAIN,dns.weixin.qq.com,REJECT',
+  'DOMAIN,dns.weixin.qq.com.cn,REJECT',
+  'DOMAIN,aedns.weixin.qq.com,REJECT',
+  'DOMAIN-SUFFIX,wxsnsdy.wxs.qq.com,REJECT',
+  'DOMAIN-SUFFIX,wxsnsdythumb.wxs.qq.com,REJECT',
+  'DOMAIN-SUFFIX,abtest3-misc-lf.zijieapi.com,REJECT',
+  'DOMAIN-SUFFIX,mssdk3-normal-lf.zijieapi.com,REJECT',
+]);
 // Douyin / ByteDance ad, lead-form and telemetry hosts. Never touch feed,
-// comment, video, image, live or config hosts (feed cannot be MITM'd on 38.x).
+// comment, video, image, live, Metasec (mssdk), abtest or config hosts (feed cannot be MITM'd on 38.x).
 // v3.3.8: user asked to kill everything killable at the network layer.
 const DOUYIN_ADS = [
   'DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT',
@@ -106,8 +115,6 @@ const DOUYIN_ADS = [
   'DOMAIN,pitaya.bytedance.com,REJECT',
   'DOMAIN-SUFFIX,polaris5-normal-zb.zijieapi.com,REJECT',
   'DOMAIN-SUFFIX,polaris.zijieapi.com,REJECT',
-  'DOMAIN-SUFFIX,abtest3-misc-lf.zijieapi.com,REJECT',
-  'DOMAIN-SUFFIX,mssdk3-normal-lf.zijieapi.com,REJECT',
   'DOMAIN-SUFFIX,neptune-api.volces.com,REJECT',
   'DOMAIN-SUFFIX,wmzfylgdsz.com,REJECT',
   // --- v3.3.13 新增：穿山甲 (Pangle/CSJ) 与字节商业化归因补充 ---
@@ -185,33 +192,7 @@ const DOUYIN_ADS = [
   'DOMAIN,mcs.zijieapi.com,REJECT',
   'DOMAIN,apmplus.volces.com,REJECT',
   'DOMAIN,gator.volces.com,REJECT',
-  'DOMAIN-KEYWORD,ads-normal,REJECT',
-  'DOMAIN-KEYWORD,ads1-normal,REJECT',
-  'DOMAIN-KEYWORD,ads3-normal,REJECT',
-  'DOMAIN-KEYWORD,ads5-normal,REJECT',
-  'DOMAIN-KEYWORD,ads6-normal,REJECT',
-  'DOMAIN-KEYWORD,ads9-normal,REJECT',
-  'DOMAIN-KEYWORD,polaris-normal,REJECT',
-  'DOMAIN-KEYWORD,polaris3-normal,REJECT',
-  'DOMAIN-KEYWORD,polaris5-normal,REJECT',
-  'DOMAIN-KEYWORD,polaris6-normal,REJECT',
-  'DOMAIN-KEYWORD,minigame-normal,REJECT',
-  'DOMAIN-KEYWORD,minigame3-normal,REJECT',
-  'DOMAIN-KEYWORD,minigame5-normal,REJECT',
-  'DOMAIN-KEYWORD,minigame6-normal,REJECT',
-  'DOMAIN-KEYWORD,minigame9-normal,REJECT',
-  'DOMAIN-KEYWORD,microgame-normal,REJECT',
-  'DOMAIN-KEYWORD,microgame3-normal,REJECT',
-  'DOMAIN-KEYWORD,microgame5-normal,REJECT',
-  'DOMAIN-KEYWORD,microapp-normal,REJECT',
-  'DOMAIN-KEYWORD,microapp3-normal,REJECT',
-  'DOMAIN-KEYWORD,microapp5-normal,REJECT',
-  'DOMAIN-KEYWORD,game-normal,REJECT',
-  'DOMAIN-KEYWORD,game3-normal,REJECT',
-  'DOMAIN-KEYWORD,game5-normal,REJECT',
-  'DOMAIN-KEYWORD,-minigame.,REJECT',
-  'DOMAIN-KEYWORD,-microgame.,REJECT',
-  'DOMAIN-KEYWORD,-microapp.,REJECT',
+  // 小游戏 / 小程序推广与字节游戏分发（全部采用 O(1) 后缀匹配，避免过多 KEYWORD 拖慢全局匹配）
   'DOMAIN-SUFFIX,bytemaimg.com,REJECT',
   'DOMAIN-SUFFIX,bytemastatic.com,REJECT',
   'DOMAIN-SUFFIX,minigame.zijieapi.com,REJECT',
@@ -221,24 +202,21 @@ const DOUYIN_ADS = [
   'DOMAIN-SUFFIX,microapp.snssdk.com,REJECT',
   'DOMAIN-SUFFIX,developer.toutiao.com,REJECT',
   'DOMAIN-SUFFIX,game.open-douyin.com,REJECT',
-  'DOMAIN-SUFFIX,gameprotect.bytedance.com,REJECT',
   'DOMAIN-SUFFIX,bytegame.com,REJECT',
   'DOMAIN-SUFFIX,bytedgame.com,REJECT',
   'DOMAIN-SUFFIX,nvsgames.cn,REJECT',
   'DOMAIN-SUFFIX,nvsgames.com,REJECT',
-  'DOMAIN-KEYWORD,abtest3-misc,REJECT',
-  'DOMAIN-KEYWORD,abtest5-misc,REJECT',
-  'DOMAIN-KEYWORD,mssdk3-normal,REJECT',
-  'DOMAIN-KEYWORD,mssdk5-normal,REJECT',
+  'DOMAIN-KEYWORD,ads3-normal,REJECT',
+  'DOMAIN-KEYWORD,ads5-normal,REJECT',
+  'DOMAIN-KEYWORD,polaris3-normal,REJECT',
+  'DOMAIN-KEYWORD,polaris5-normal,REJECT',
+  'DOMAIN-KEYWORD,minigame3-normal,REJECT',
+  'DOMAIN-KEYWORD,minigame5-normal,REJECT',
   'DOMAIN-KEYWORD,log0-misc,REJECT',
   'DOMAIN-KEYWORD,log3-misc,REJECT',
-  'DOMAIN-KEYWORD,log5-misc,REJECT',
   'DOMAIN-KEYWORD,mon0-misc,REJECT',
   'DOMAIN-KEYWORD,mon3-misc,REJECT',
-  'DOMAIN-KEYWORD,mon5-misc,REJECT',
-  'DOMAIN-KEYWORD,-developer.bytemaimg.com,REJECT',
   'DOMAIN-KEYWORD,-ad-sign.byteimg.com,REJECT',
-  'DOMAIN-KEYWORD,-ad-ies.bytecdn,REJECT',
 ];
 // Pinduoduo: user decision on Shadowrocket — no rewrite / jq / MITM / reject / explicit
 // routing at all (it loaded slowly and had little ads). Domains fall through to the

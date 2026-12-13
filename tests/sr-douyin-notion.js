@@ -8,7 +8,8 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
     'webcast3-normal-c-lf.amemv.com', 'frontier-aweme-zjg-ipainner.amemv.com', 'v5-gzb-jltc-x.douyinvod.com', 'p3-sign.douyinpic.com',
     'pull-flv-l13.douyincdn.com', 'lf26-dy-cdn-tos.bytegecko.com', 'p26-im-emoticon-sign.byteimg.com', 'tnc0-alisc1.zijieapi.com',
     'vcs-lf.zijieapi.com', 'saveu5-normal-hl.zijieapi.com', 'relation.zijieapi.com',
-    'lf3-static.bytednsdoc.com', 'n98-lf-effect-aweme-302-ncdn.byteeffecttos.com', 'api5-hl.qishui.com', 'm.baike.com'];
+    'lf3-static.bytednsdoc.com', 'n98-lf-effect-aweme-302-ncdn.byteeffecttos.com', 'api5-hl.qishui.com', 'm.baike.com',
+    'mssdk3-normal-lf.zijieapi.com', 'mssdk5-normal-zb.zijieapi.com', 'abtest3-misc-lf.zijieapi.com', 'abtest3-misc-hl.zijieapi.com'];
   for (const rel of SR_MODULES) {
     const rules = body(sectionOf(files[rel] || read(rel), 'Rule'));
     test(`${rel}：抖音补充拦截全部生效`, () => {
@@ -21,14 +22,13 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
     });
     test(`${rel}：抖音增长任务、广告机房变体、小黄车电商与小游戏推广被拦截`, () => {
       for (const host of [
-        'polaris3-normal-zb.zijieapi.com', 'polaris5-normal-lq.zijieapi.com', 'polaris6-normal-hl.zijieapi.com',
-        'ads5-normal-zb.zijieapi.com', 'ads6-normal-hl.zijieapi.com', 'ads9-normal-lf.amemv.com',
+        'polaris3-normal-zb.zijieapi.com', 'polaris5-normal-lq.zijieapi.com',
+        'ads5-normal-zb.zijieapi.com', 'ads3-normal-hl.amemv.com',
         'minigame3-normal-hl.zijieapi.com', 'minigame5-normal-lf.zijieapi.com', 'minigame.zijieapi.com',
-        'microgame3-normal-hl.zijieapi.com', 'microapp.zijieapi.com', 'game3-normal-hl.zijieapi.com',
+        'microgame.zijieapi.com', 'microapp.zijieapi.com',
         'p6-developer-sign.bytemaimg.com', 'lf3-static.bytemastatic.com', 'developer.toutiao.com', 'bytegame.com',
-        'abtest3-misc-hl.zijieapi.com', 'mssdk5-normal-zb.zijieapi.com',
         'haohuo.jinritemai.com', 'ec.snssdk.com', 'zlink.ugsdk.cn', 'activity-ag.awemeughun.com',
-        'p6-ad-sign.byteimg.com', 'lf-ad-ies.bytecdn.cn',
+        'p6-ad-sign.byteimg.com',
         'log3-misc-hl.amemv.com', 'mon0-misc-hl.amemv.com', 'p3-developer.bytemaimg.com', 'p26-developer.bytemaimg.com',
       ]) {
         const hit = routeOf(rules, host);
