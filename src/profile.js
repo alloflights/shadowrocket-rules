@@ -183,4 +183,14 @@ localhost = 127.0.0.1
 *.baidupcs.com = server:system
 `;
 
-module.exports = { general, proxyGroups, AIO_POLICY, host, CRITICAL, criticalPatterns, SKIP_PROXY, ALWAYS_REAL_IP, TUN_EXCLUDED };
+// SR 专用扩展 [Host]（不改变 Loon 基线产物）
+const srHost = `${host.trimEnd()}
+*.xhscdn.com = server:system
+*.zhimg.com = server:system
+*.sinaimg.cn = server:system
+*.xmcdn.com = server:system
+*.pstatp.com = server:system
+*.gtimg.cn = server:system
+`;
+
+module.exports = { general, proxyGroups, AIO_POLICY, host, srHost, CRITICAL, criticalPatterns, SKIP_PROXY, ALWAYS_REAL_IP, TUN_EXCLUDED };

@@ -4,7 +4,7 @@
 #!homepage=https://github.com/alloflights/shadowrocket-rules
 #!category=分流
 #!system=ios
-# v3.3.17 · 由 scripts/build.js 自动生成，请勿直接修改
+# v3.3.18 · 由 scripts/build.js 自动生成，请勿直接修改
 
 [Rule]
 # ==================== 1. Meta AI & 个人智能体生态 (Meta Muse / Meta AI / Llama) ====================
@@ -68,6 +68,29 @@ DOMAIN-SUFFIX,googleusercontent.com,PROXY
 DOMAIN-SUFFIX,lh3.googleusercontent.com,PROXY
 DOMAIN-SUFFIX,photoslibrary.googleapis.com,PROXY
 DOMAIN,oauthaccountmanager.googleapis.com,PROXY
+DOMAIN-SUFFIX,gemini.google,PROXY
+DOMAIN-SUFFIX,gemini.gstatic.com,PROXY
+DOMAIN-SUFFIX,ai.studio,PROXY
+DOMAIN-SUFFIX,notebook.google,PROXY
+DOMAIN-SUFFIX,notebook.google.com,PROXY
+DOMAIN-SUFFIX,jules.google,PROXY
+DOMAIN-SUFFIX,jules.google.com,PROXY
+DOMAIN-SUFFIX,labs.google,PROXY
+DOMAIN-SUFFIX,labs.google.com,PROXY
+DOMAIN,cloudaicompanion.googleapis.com,PROXY
+DOMAIN,cloudcode-pa.googleapis.com,PROXY
+DOMAIN,daily-cloudcode-pa.googleapis.com,PROXY
+DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,PROXY
+DOMAIN,aicode.googleapis.com,PROXY
+DOMAIN,aida.googleapis.com,PROXY
+DOMAIN,aisandbox-pa.googleapis.com,PROXY
+DOMAIN,alkalicore-pa.clients6.google.com,PROXY
+DOMAIN,robinfrontend-pa.googleapis.com,PROXY
+DOMAIN,notebooklm-pa.googleapis.com,PROXY
+DOMAIN,notebooklm.googleapis.com,PROXY
+DOMAIN,antigravity.google,PROXY
+DOMAIN,antigravity-unleash.goog,PROXY
+DOMAIN-SUFFIX,g.ai,PROXY
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/Gemini/Gemini.list,PROXY
 
 # ==================== 3. OpenAI / ChatGPT / Sora 全矩阵生态 ====================
@@ -82,6 +105,16 @@ DOMAIN,chat.openai.com,PROXY
 DOMAIN,api.openai.com,PROXY
 DOMAIN,auth.openai.com,PROXY
 DOMAIN,platform.openai.com,PROXY
+DOMAIN-SUFFIX,ai.com,PROXY
+DOMAIN-SUFFIX,chatgpt.site,PROXY
+DOMAIN-SUFFIX,oaistatsig.com,PROXY
+DOMAIN-SUFFIX,openai.org,PROXY
+DOMAIN-SUFFIX,crixet.com,PROXY
+DOMAIN,openaiapi-site.azureedge.net,PROXY
+DOMAIN,openaicom.imgix.net,PROXY
+DOMAIN-SUFFIX,chatgpt.livekit.cloud,PROXY
+DOMAIN-SUFFIX,host.livekit.cloud,PROXY
+DOMAIN-SUFFIX,turn.livekit.cloud,PROXY
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/OpenAI/OpenAI.list,PROXY
 
 # ==================== 4. Anthropic Claude 深度生态 ====================
@@ -89,6 +122,16 @@ DOMAIN-SUFFIX,claude.ai,PROXY
 DOMAIN-SUFFIX,anthropic.com,PROXY
 DOMAIN-SUFFIX,anthropic.ai,PROXY
 DOMAIN-SUFFIX,claude.usercontent.com,PROXY
+DOMAIN-SUFFIX,claudeusercontent.com,PROXY
+DOMAIN-SUFFIX,claude.com,PROXY
+DOMAIN-SUFFIX,clau.de,PROXY
+DOMAIN-SUFFIX,claude.site,PROXY
+DOMAIN-SUFFIX,claude.app,PROXY
+DOMAIN-SUFFIX,claude.dev,PROXY
+DOMAIN-SUFFIX,claude.new,PROXY
+DOMAIN-SUFFIX,claudemcpclient.com,PROXY
+DOMAIN-SUFFIX,claudemcpcontent.com,PROXY
+DOMAIN-SUFFIX,ant.dev,PROXY
 DOMAIN-SUFFIX,statsigapi.net,PROXY
 DOMAIN-SUFFIX,usefathom.com,PROXY
 DOMAIN,challenges.cloudflare.com,PROXY
@@ -99,6 +142,8 @@ RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Sh
 DOMAIN-SUFFIX,x.ai,PROXY
 DOMAIN-SUFFIX,grok.com,PROXY
 DOMAIN,api.x.ai,PROXY
+DOMAIN-SUFFIX,grokbot.com,PROXY
+DOMAIN-SUFFIX,grokipedia.com,PROXY
 
 # ==================== 6. 搜索、自主智能体与 Agent 执行环境 ====================
 # Perplexity AI 全球搜索
@@ -128,6 +173,16 @@ DOMAIN-SUFFIX,trae.ai,PROXY
 DOMAIN-SUFFIX,trae.com,PROXY
 DOMAIN-SUFFIX,cline.bot,PROXY
 DOMAIN-SUFFIX,codeium.com,PROXY
+DOMAIN-SUFFIX,cursor-cdn.com,PROXY
+DOMAIN-SUFFIX,cursorvm.com,PROXY
+DOMAIN-SUFFIX,windsurf.com,PROXY
+DOMAIN-SUFFIX,zed.dev,PROXY
+DOMAIN-SUFFIX,opencode.ai,PROXY
+DOMAIN-SUFFIX,dify.ai,PROXY
+DOMAIN-SUFFIX,openart.ai,PROXY
+DOMAIN-SUFFIX,clipdrop.co,PROXY
+DOMAIN,api.jetbrains.ai,PROXY
+DOMAIN,gateway.ai.cloudflare.com,PROXY
 DOMAIN-SUFFIX,replit.com,PROXY
 # 微软 Copilot
 DOMAIN-SUFFIX,copilot.microsoft.com,PROXY

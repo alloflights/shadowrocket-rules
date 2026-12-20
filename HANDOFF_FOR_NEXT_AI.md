@@ -162,3 +162,14 @@
 
 - 问题：Bstation 接口走「哔哩哔哩」，`s.bstarstatic.com` 等资源和部分 Akamai CDN 散落到 Global(PROXY) 或其他组；某个节点超时即加载失败。
 - `src/shadowrocket.js` 的 `biliIntl()` 只改小火箭：bilibili.tv、biliintl.com/.co、bstarstatic.com 与 3 个 bstar Akamai 主机统一走新组「哔哩国际」。该组默认 DIRECT（沿用用户“B站国际版直连”决策），可选「哔哩国际自动」（fallback，港/台/新节点，timeout 3s，interval 600s）。AllInOne 映射为 DIRECT。国内 B 站和 Loon 未改；共享用例 `app-routing.json` 未改，SR 专用断言在 `verify_all.js`。
+
+## v3.3.18：禁漫 / MissAV / Pornhub 全域名代理与习惯分流补全（仅 Shadowrocket）
+
+- 全部改动位于 `src/shadowrocket.js`（并同步 `modules/ai-services.sgmodule` 与 `modules/overseas-top500.sgmodule`），`Loon_LazyGroup.conf` 与 `loon/` 保持零改动。
+- **禁漫天堂 (JMComic / 18Comic)**：合并 `v2fly/domain-list-community/data/18comic` 与 `hect0x7/JMComic-Crawler-Python`（v2.7.16 / APK 2.1.15）网页镜像、App API、图片 CDN（如 `jmdanjonproxy.*`、`cdnutc.*`、`cdngwc.*`、`cdnbtd.cc`、`cdnhjk.net`）及 3 个动态域名发现接口（`bytepluses.com(.cn)`），并接入 `MetaCubeX/meta-rules-dat/meta` raw `18comic.list`（1.4 KiB，避免 jsDelivr 150 MB 仓库上限报错）。
+- **MissAV & Pornhub**：补齐全部主站、地区镜像、视频/封面/静态 CDN 与 MissAV 推荐接口（`surrit.com`、`fourhoi.com`、`recombee.com`、`phncdn.com`、`phprcdn.com` 等），刻意排除广告/跳转域名（`tsyndicate.com`、`bluetrafficstream.com`、`myavlive.com`、`trafficjunky.net`、`flushpersist.com`、`preferencenail.com`、`sunnycloudstone.com`），并接入 MetaCubeX raw `missav.list`（176 B）与 `pornhub.list`（254 B）。
+- **高性能轮换镜像兜底**：7 条精简 `DOMAIN-KEYWORD`（`18comic` / `jmcomic` / `jm-comic` / `jmapiproxy` / `jmapinode` / `missav` / `pornhub`）置于 `90-domestic.list` 之后、`Lan.list` / `China_Domain.list` / `GEOIP,CN` 之前，高频国内请求先走 O(1) 后缀表，零额外关键词扫描开销。
+- **使用习惯补全（O(1) 后缀，不引入 190 KiB `category-porn`）**：精简补齐 E-Hentai / PicACG / nHentai / WNACg / Hanime / Kemono / Coomer / DLsite / Jable / JavDB / JavBus / XVideos / XNXX / xHamster / SpankBang / RedTube / YouPorn；修复 `claude.usercontent.com` → `claudeusercontent.com`，补充 Claude / OpenAI / Gemini（含 `antigravity.google`、`jules.google.com`、`cloudcode-pa.googleapis.com`）/ xAI / Windsurf / Zed；补齐生信学术、Pixiv / Twitch / Reddit / Discord / Riot、开发云原生（`pages.dev`、`ghcr.io`、`bun.sh`、`jetbrains.com` 等）。
+- **DNS 直连优化**：`src/profile.js` 新增 SR 专用 `srHost`（不改动 Loon `host` 基线），补充 6 个已直连高频国内图床/媒体 CDN（`xhscdn.com`、`zhimg.com`、`sinaimg.cn`、`xmcdn.com`、`pstatp.com`、`gtimg.cn`）。
+- 回归测试：`tests/sr-proxy-extras.js`。
+

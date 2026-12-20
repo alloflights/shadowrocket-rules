@@ -272,9 +272,263 @@ function biliIntl(lines) {
   }
   return out;
 }
+// -------------------- v3.3.18：SR 专用分流完善（Loon 基线不动） --------------------
+// 参考来源：
+//   - v2fly/domain-list-community (18comic / missav / pornhub / ehentai / picacg / jable / javdb / javbus / openai / anthropic / google-deepmind / xai / cursor / dlsite / kemono / coomer)
+//   - hect0x7/JMComic-Crawler-Python v2.7.16 (APK 2.1.15 内置 API / 图床 / 域名发现地址)
+//   - blackmatrix7/ios_rule_script (Pixiv / EHGallery / Picacg / Discord / Twitch / Riot / Docker / Vercel / Cloudflare)
+//   - Repcz/Tool (AI.list / Porn.list / Reddit.list) & zijinan/Loon-rule (MissAV.list)
+//   - MetaCubeX/meta-rules-dat classical (18comic / missav / pornhub，合计 < 2 KiB；raw 地址避免 jsDelivr 150 MB 仓库上限报错)
+const METACUBEX_BASE = 'https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/classical';
+
+const AI_GEMINI_EXTRA = [
+  'DOMAIN-SUFFIX,gemini.google,Gemini',
+  'DOMAIN-SUFFIX,gemini.gstatic.com,Gemini',
+  'DOMAIN-SUFFIX,ai.studio,Gemini',
+  'DOMAIN-SUFFIX,notebook.google,Gemini',
+  'DOMAIN-SUFFIX,notebook.google.com,Gemini',
+  'DOMAIN-SUFFIX,jules.google,Gemini',
+  'DOMAIN-SUFFIX,jules.google.com,Gemini',
+  'DOMAIN-SUFFIX,labs.google,Gemini',
+  'DOMAIN-SUFFIX,labs.google.com,Gemini',
+  'DOMAIN,cloudaicompanion.googleapis.com,Gemini',
+  'DOMAIN,cloudcode-pa.googleapis.com,Gemini',
+  'DOMAIN,daily-cloudcode-pa.googleapis.com,Gemini',
+  'DOMAIN,daily-cloudcode-pa.sandbox.googleapis.com,Gemini',
+  'DOMAIN,aicode.googleapis.com,Gemini',
+  'DOMAIN,aida.googleapis.com,Gemini',
+  'DOMAIN,aisandbox-pa.googleapis.com,Gemini',
+  'DOMAIN,alkalicore-pa.clients6.google.com,Gemini',
+  'DOMAIN,robinfrontend-pa.googleapis.com,Gemini',
+  'DOMAIN,notebooklm-pa.googleapis.com,Gemini',
+  'DOMAIN,notebooklm.googleapis.com,Gemini',
+  'DOMAIN,antigravity.google,Gemini',
+  'DOMAIN,antigravity-unleash.goog,Gemini',
+  'DOMAIN-SUFFIX,g.ai,Gemini',
+];
+const AI_OPENAI_EXTRA = [
+  'DOMAIN-SUFFIX,ai.com,OpenAI',
+  'DOMAIN-SUFFIX,chatgpt.site,OpenAI',
+  'DOMAIN-SUFFIX,oaistatsig.com,OpenAI',
+  'DOMAIN-SUFFIX,openai.org,OpenAI',
+  'DOMAIN-SUFFIX,crixet.com,OpenAI',
+  'DOMAIN,openaiapi-site.azureedge.net,OpenAI',
+  'DOMAIN,openaicom.imgix.net,OpenAI',
+  'DOMAIN-SUFFIX,chatgpt.livekit.cloud,OpenAI',
+  'DOMAIN-SUFFIX,host.livekit.cloud,OpenAI',
+  'DOMAIN-SUFFIX,turn.livekit.cloud,OpenAI',
+];
+const AI_CLAUDE_EXTRA = [
+  // 修复 20-ai.list 中 claude.usercontent.com 漏匹配 bridge.claudeusercontent.com 等子域的问题
+  'DOMAIN-SUFFIX,claudeusercontent.com,Claude',
+  'DOMAIN-SUFFIX,claude.com,Claude',
+  'DOMAIN-SUFFIX,clau.de,Claude',
+  'DOMAIN-SUFFIX,claude.site,Claude',
+  'DOMAIN-SUFFIX,claude.app,Claude',
+  'DOMAIN-SUFFIX,claude.dev,Claude',
+  'DOMAIN-SUFFIX,claude.new,Claude',
+  'DOMAIN-SUFFIX,claudemcpclient.com,Claude',
+  'DOMAIN-SUFFIX,claudemcpcontent.com,Claude',
+  'DOMAIN-SUFFIX,ant.dev,Claude',
+];
+const AI_XAI_EXTRA = [
+  'DOMAIN-SUFFIX,grokbot.com,AI',
+  'DOMAIN-SUFFIX,grokipedia.com,AI',
+];
+const AI_TOOLS_EXTRA = [
+  'DOMAIN-SUFFIX,cursor-cdn.com,AI',
+  'DOMAIN-SUFFIX,cursorvm.com,AI',
+  'DOMAIN-SUFFIX,windsurf.com,AI',
+  'DOMAIN-SUFFIX,zed.dev,AI',
+  'DOMAIN-SUFFIX,opencode.ai,AI',
+  'DOMAIN-SUFFIX,dify.ai,AI',
+  'DOMAIN-SUFFIX,openart.ai,AI',
+  'DOMAIN-SUFFIX,clipdrop.co,AI',
+  'DOMAIN,api.jetbrains.ai,AI',
+  'DOMAIN,gateway.ai.cloudflare.com,AI',
+];
+
+const ACADEMIC_EXTRA = [
+  'DOMAIN-SUFFIX,biomedcentral.com,PROXY',
+  'DOMAIN-SUFFIX,europepmc.org,PROXY',
+  'DOMAIN-SUFFIX,biostars.org,PROXY',
+  'DOMAIN-SUFFIX,bioinformatics.org,PROXY',
+  'DOMAIN-SUFFIX,protocols.io,PROXY',
+  'DOMAIN-SUFFIX,figshare.com,PROXY',
+  'DOMAIN-SUFFIX,datadryad.org,PROXY',
+  'DOMAIN-SUFFIX,openalex.org,PROXY',
+  'DOMAIN-SUFFIX,crossref.org,PROXY',
+  'DOMAIN-SUFFIX,doi.org,PROXY',
+  'DOMAIN-SUFFIX,scilit.net,PROXY',
+  'DOMAIN-SUFFIX,annas-archive.org,PROXY',
+  'DOMAIN-SUFFIX,annas-archive.se,PROXY',
+  'DOMAIN-SUFFIX,annas-archive.li,PROXY',
+  'DOMAIN-SUFFIX,z-library.sk,PROXY',
+  'DOMAIN-SUFFIX,singlelogin.re,PROXY',
+];
+
+const PIXIV_EXTRA = ['pixiv.co.jp', 'pixiv.org', 'pixiv.me', 'pixiv.cat'].map((d) => `DOMAIN-SUFFIX,${d},PROXY`);
+const TWITCH_EXTRA = ['twitchcdn.net', 'twitchsvc.net', 'ext-twitch.tv', 'live-video.net'].map((d) => `DOMAIN-SUFFIX,${d},PROXY`);
+const REDDIT_EXTRA = ['reddituploads.com', 'redditmail.com', 'reddit.app.link', 'redditstatus.com'].map((d) => `DOMAIN-SUFFIX,${d},PROXY`);
+const DISCORD_EXTRA = ['discordcdn.com', 'dis.gd', 'discord.co', 'discord.design', 'discord.dev', 'discordstatus.com', 'discord-activities.com', 'discordactivities.com', 'discordsays.com'].map((d) => `DOMAIN-SUFFIX,${d},PROXY`);
+const RIOT_EXTRA = ['playvalorant.com', 'pvp.net', 'rgpub.io', 'riotcdn.net', 'lolesports.com', 'riot.com', 'riot.net', 'riot-games.com'].map((d) => `DOMAIN-SUFFIX,${d},游戏平台`);
+
+const DEV_CLOUD_EXTRA = [
+  'github.io', 'gitlab.io', 'ghcr.io', 'gcr.io', 'quay.io', 'dockerhub.com',
+  'pages.dev', 'r2.dev', 'trycloudflare.com', 'cloudflarestorage.com', 'cloudflareinsights.com', 'cloudflare.net',
+  'nextjs.org', 'turborepo.org', 'vercel-dns.com', 'vusercontent.net',
+  'pnpm.io', 'yarnpkg.com', 'bun.sh', 'nodejs.org', 'jsr.io', 'docs.rs', 'pkg.go.dev', 'astral.sh',
+  'kaggle.com', 'wandb.ai', 'ngrok.com', 'ngrok-free.app', 'ts.net', 'zerotier.com',
+  'neon.tech', 'upstash.com', 'planetscale.com', 'turso.tech', 'convex.dev', 'prisma.io',
+  'resend.com', 'clerk.com', 'sentry.io',
+  'jetbrains.com', 'jetbrains.net', 'jetbrains.org', 'jetbrains.dev', 'kotlinlang.org',
+].map((d) => `DOMAIN-SUFFIX,${d},PROXY`);
+
+// 禁漫天堂 (JMComic / 18Comic) 全量域名：网页镜像 + App API + 图床 CDN + 动态域名发现接口
+const JMCOMIC_DOMAINS = [
+  // 网页端与永久跳转/发布页
+  '18comic-god.cc', '18comic-god.club', '18comic-god.xyz',
+  '18comic.cc', '18comic.company', '18comic.ink', '18comic.org', '18comic.vip',
+  'jm-comic2.cc', 'jm18c-bbm.cc', 'jm18c-bbm.net', 'jm18c-uoi.net',
+  'jm365.work', 'jm365.xyz', 'jmcomicgo.org',
+  'jmcomic-fb.vip', 'jmcomic-zzz.one', 'jmcomic-zzz.org',
+  'jmcomic.group', 'jmcomic.ltd', 'jmcomic.me', 'jmcomic.mobi', 'jmcomic.moe', 'jmcomic.rocks',
+  'jmcomic1.city', 'jmcomic1.me', 'jmcomic1.mobi', 'jmcomic1.rocks', 'jmcomic2.moe',
+  // App API、图片 CDN 与节点（不含品牌关键词，必须显式覆盖）
+  'asjmapihost.cc', 'cdnblackmyth.club', 'cdnmhws.cc', 'cdnmhwscc.vip', 'cdnuc.vip',
+  'cdnutc.club', 'cdnutc.cc', 'cdnutc.me', 'cdngwc.net', 'cdngwc.club', 'cdngwc.cc',
+  'cdnbtd.cc', 'cdnhjk.net', 'cdnxxx-proxy.co', 'cdnxxx-proxy.xyz',
+  'jmdanjonproxy.vip', 'jmdanjonproxy.xyz',
+  'jmapibranch1.cc', 'jmapibranch2.cc', 'jmapibranch3.cc',
+  'jmapinode.biz', 'jmapinode.vip', 'jmapinode.xyz',
+  'jmapinode1.top', 'jmapinode2.top', 'jmapinode3.top',
+  'jmapinodeudzn.net', 'jmapinodeudzn.xyz',
+  'jmapiproxy1.cc', 'jmapiproxy1.monster', 'jmapiproxy2.cc', 'jmapiproxy3.cc', 'jmapiproxy4.cc', 'jmapiproxyxxx.vip',
+];
+const JMCOMIC_DISCOVERY_HOSTS = [
+  'rup4a04-c01.tos-ap-southeast-1.bytepluses.com',
+  'rup4a04-c02.tos-cn-hongkong.bytepluses.com',
+  'rup4a04-c03.tos-cn-beijing.bytepluses.com.cn',
+];
+// MissAV 主站、镜像、视频/封面 CDN 与推荐接口（排除广告/跳转域）
+const MISSAV_DOMAINS = [
+  'missav.ai', 'missav.com', 'missav.live', 'missav.uno', 'missav.vip', 'missav.ws', 'missav123.com',
+  'surrit.com', 'fourhoi.com', 'recombee.com',
+];
+// Pornhub 主站、地区镜像、Premium 与静态/视频 CDN（排除广告网络 trafficjunky）
+const PORNHUB_DOMAINS = [
+  'pornhub.com', 'pornhub.org', 'pornhub.net', 'pornhubpremium.com',
+  'pornhub-deutsch.net', 'pornhubdeutsch.net', 'pornhubapparel.com',
+  'porngub.com', 'phncdn.com', 'phprcdn.com', 'gaytube.com',
+];
+// 同生态精简补全（漫画/同人/里番/主流成人视频，全 O(1) 后缀匹配，不引入 190KB category-porn）
+const ADULT_ACG_COMPANIONS = [
+  // E-Hentai / ExHentai
+  'e-hentai.org', 'exhentai.org', 'ehgt.org', 'ehwiki.org', 'ehtracker.org', 'hath.network', 'hentaiathome.net', 'hentaiverse.org',
+  // PicACG (哔咔)
+  'picacomic.com', 'picacomic.xyz', 'picacgp.com', 'picacgy.com', 'picacn.xyz',
+  'bikaa.xyz', 'bikac.xyz', 'bikaios.xyz', 'manhuabika.com', 'wikawika.xyz', 'diwodiwo.xyz',
+  // 同人 / 本子 / 里番 / 画师赞助
+  'nhentai.net', 'nhentai.com', 'wnacg.com', 'wnacg.org', 'hitomi.la',
+  'hanime.tv', 'hanime1.me', 'hanime1.com', 'hanimeone.me',
+  'kemono.su', 'kemono.cr', 'kemono.party', 'coomer.su', 'coomer.st', 'coomer.party',
+  'dlsite.com', 'dlsite.jp', 'dlsite.com.tw', 'dlsitestudio.com', 'dlaf.jp', 'chobit.cc', 'ci-en.jp', 'ci-en.net',
+  // MissAV / Pornhub 同生态视频与索引
+  'jable.tv', 'cdnlab.live', 'mushroomtrack.com',
+  'javdb.com', 'jav.app', 'jdbimgs.com', 'jdbstatic.com',
+  'javbus.com', 'javbus.co', 'javbus22.com', 'javcdn.cc', 'netflav.com',
+  'xvideos.com', 'xvideos-cdn.com', 'xnxx.com', 'xnxx-cdn.com',
+  'xhamster.com', 'xhcdn.com', 'spankbang.com', 'sb-cd.com',
+  'redtube.com', 'rdtcdn.com', 'youporn.com', 'ypncdn.com',
+  'chaturbate.com', 't66y.com',
+];
+
+const ADULT_PROXY_RULES = [
+  '# 禁漫天堂 (JMComic / 18Comic) 全域名走代理',
+  ...JMCOMIC_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},PROXY`),
+  ...JMCOMIC_DISCOVERY_HOSTS.map((h) => `DOMAIN,${h},PROXY`),
+  `RULE-SET,${METACUBEX_BASE}/18comic.list,PROXY`,
+  '# MissAV 全域名与视频 CDN / 推荐接口走代理（排除广告与跳转域）',
+  ...MISSAV_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},PROXY`),
+  'DOMAIN,client-rapi-missav.recombee.com,PROXY',
+  `RULE-SET,${METACUBEX_BASE}/missav.list,PROXY`,
+  '# Pornhub 全域名与媒体 CDN 走代理（排除广告网络 trafficjunky）',
+  ...PORNHUB_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},PROXY`),
+  `RULE-SET,${METACUBEX_BASE}/pornhub.list,PROXY`,
+  '# ACG / 漫画 / 同生态站点精简补全（O(1) 后缀匹配，不引入巨量规则集）',
+  ...ADULT_ACG_COMPANIONS.map((d) => `DOMAIN-SUFFIX,${d},PROXY`),
+  'IP-CIDR,178.175.128.0/21,PROXY,no-resolve',
+];
+
+// 轮换镜像兜底关键词：主配置中放在 90-domestic 之后、Lan/China_Domain/GEOIP 之前，
+// 确保所有高频国内流量先在 O(1) 后缀表中命中，零额外关键词扫描开销。
+const ADULT_MIRROR_KEYWORDS = [
+  '# 禁漫 / MissAV / Pornhub 轮换镜像兜底关键词（置于国内核心规则之后，不影响国内请求性能）',
+  'DOMAIN-KEYWORD,18comic,PROXY',
+  'DOMAIN-KEYWORD,jmcomic,PROXY',
+  'DOMAIN-KEYWORD,jm-comic,PROXY',
+  'DOMAIN-KEYWORD,jmapiproxy,PROXY',
+  'DOMAIN-KEYWORD,jmapinode,PROXY',
+  'DOMAIN-KEYWORD,missav,PROXY',
+  'DOMAIN-KEYWORD,pornhub,PROXY',
+];
+
+function applyAiExtras(lines) {
+  const out = [];
+  for (const line of lines) {
+    const t = line.trim();
+    if (t === 'DOMAIN,oauthaccountmanager.googleapis.com,Gemini') { out.push(line, ...AI_GEMINI_EXTRA); continue; }
+    if (t === 'DOMAIN,platform.openai.com,OpenAI') { out.push(line, ...AI_OPENAI_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,claude.usercontent.com,Claude') { out.push(line, ...AI_CLAUDE_EXTRA); continue; }
+    if (t === 'DOMAIN,api.x.ai,AI') { out.push(line, ...AI_XAI_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,codeium.com,AI') { out.push(line, ...AI_TOOLS_EXTRA); continue; }
+    out.push(line);
+  }
+  return out;
+}
+
+function applyOverseasExtras(lines, { includeKeywords = false } = {}) {
+  const out = [];
+  for (const line of lines) {
+    const t = line.trim();
+    if (t === 'DOMAIN-SUFFIX,sci-hub.ru,PROXY') { out.push(line, ...ACADEMIC_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,fanbox.cc,PROXY') { out.push(line, ...PIXIV_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,jtvnw.net,PROXY') { out.push(line, ...TWITCH_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,redditmedia.com,PROXY') { out.push(line, ...REDDIT_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,discord.media,PROXY') { out.push(line, ...DISCORD_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,valorantesports.com,游戏平台') { out.push(line, ...RIOT_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,monday.com,PROXY') { out.push(line, ...DEV_CLOUD_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,coingecko.com,PROXY') { out.push(line, '', ...ADULT_PROXY_RULES); continue; }
+    out.push(line);
+  }
+  if (includeKeywords) out.push('', ...ADULT_MIRROR_KEYWORDS);
+  return out;
+}
+
+function applyMirrorKeywords(lines) {
+  const out = [];
+  let inserted = false;
+  for (const line of lines) {
+    if (!inserted && line.trim().includes('/Lan/Lan.list,DIRECT')) {
+      out.push(...ADULT_MIRROR_KEYWORDS, '');
+      inserted = true;
+    }
+    out.push(line);
+  }
+  if (!inserted) out.push('', ...ADULT_MIRROR_KEYWORDS);
+  return out;
+}
+
 // jsDelivr currently returns 403 for this single list; SR uses the verified
 // upstream raw endpoint. Leave Loon's shared list and emitted files unchanged.
 function routing(lines) {
-  return [...guardRules(), ...biliIntl(notionProxy(lines)).filter(line => !(/^DOMAIN-SUFFIX,[^,]+,DIRECT$/.test(line.trim()) && PDD.test(line)) && !/^#.*拼多多/.test(line.trim())).map(line => line.replace('https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/DouYin/DouYin.list', 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/DouYin/DouYin.list').replace('# 兜底：境外未知流量走代理（懒人版可在「漏网之鱼」组一键切回 DIRECT）', '# 兜底：未命中规则的流量默认直连（懒人版可在「漏网之鱼」组切换）'))];
+  const expanded = applyMirrorKeywords(applyOverseasExtras(applyAiExtras(biliIntl(notionProxy(lines)))));
+  return [...guardRules(), ...expanded.filter(line => !(/^DOMAIN-SUFFIX,[^,]+,DIRECT$/.test(line.trim()) && PDD.test(line)) && !/^#.*拼多多/.test(line.trim())).map(line => line.replace('https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/DouYin/DouYin.list', 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/DouYin/DouYin.list').replace('# 兜底：境外未知流量走代理（懒人版可在「漏网之鱼」组一键切回 DIRECT）', '# 兜底：未命中规则的流量默认直连（懒人版可在「漏网之鱼」组切换）'))];
 }
-module.exports = { routing, biliIntl, BILI_INTL, filterAdRules, srUnits, SR_DROPPED, PDD, notionProxy, DOUYIN_ADS, NOTION, NOTION_EXTRA, adapt, guardRules, realIP, MEDIA_SUFFIXES, DNS_HOSTS };
+module.exports = {
+  routing, biliIntl, BILI_INTL, filterAdRules, srUnits, SR_DROPPED, PDD, notionProxy,
+  DOUYIN_ADS, NOTION, NOTION_EXTRA, adapt, guardRules, realIP, MEDIA_SUFFIXES, DNS_HOSTS,
+  applyAiExtras, applyOverseasExtras, applyMirrorKeywords,
+  JMCOMIC_DOMAINS, JMCOMIC_DISCOVERY_HOSTS, MISSAV_DOMAINS, PORNHUB_DOMAINS,
+  ADULT_ACG_COMPANIONS, ADULT_MIRROR_KEYWORDS,
+};

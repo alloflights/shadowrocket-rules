@@ -223,7 +223,7 @@ function buildConf({ file, title, desc, groups, policyMap }) {
     '[Rule]',
     ...confRules(policyMap),
     '',
-    profile.host,
+    profile.srHost,
   );
   return out.join('\n');
 }
@@ -297,14 +297,14 @@ function buildModules() {
     name: 'AI 服务分流',
     desc: 'OpenAI / Claude / Gemini / Meta AI / Grok / Perplexity / Cursor 等走代理，国内大模型直连。',
     category: '分流',
-    rules: dedupe(readList('20-ai.list').map(toProxy)),
+    rules: dedupe(sr.applyAiExtras(readList('20-ai.list')).map(toProxy)),
   });
   files['modules/overseas-top500.sgmodule'] = moduleText({
     name: '海外常用应用与网站分流',
-    desc: '海外资讯、学术、开发者云服务（含 Notion）、流媒体、Edge / 必应与常见海外 TLD 走代理；Klook / Adobe / Canva / Zoom / Xmind 等国内可直连的境外品牌直连。',
+    desc: '海外资讯、学术、开发者云服务（含 Notion）、流媒体、禁漫/MissAV/Pornhub 与常见海外 TLD 走代理；Klook / Adobe / Canva / Zoom / Xmind 等国内可直连的境外品牌直连。',
     category: '分流',
-    rules: dedupe(sr.notionProxy(['30-academic.list', '40-overseas-apps.list', '50-dev-cloud.list', '60-global-media.list', '70-intl-tld.list']
-      .flatMap((f) => ['', ...readList(f)])).map(toProxy)),
+    rules: dedupe(sr.applyOverseasExtras(sr.notionProxy(['30-academic.list', '40-overseas-apps.list', '50-dev-cloud.list', '60-global-media.list', '70-intl-tld.list']
+      .flatMap((f) => ['', ...readList(f)])), { includeKeywords: true }).map(toProxy)),
   });
   return files;
 }

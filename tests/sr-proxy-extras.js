@@ -1,0 +1,123 @@
+'use strict';
+// v3.3.18：SR 专用禁漫 / MissAV / Pornhub 与使用习惯分流补全（Loon 基线不动）。
+module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf }) {
+  const sr = require('../src/shadowrocket');
+
+  for (const rel of ['Shadowrocket_LazyGroup_Merged.conf', 'Shadowrocket_AllInOne_Ultimate.conf']) {
+    const rules = body(sectionOf(files[rel] || read(rel), 'Rule'));
+    const isLazy = rel.includes('LazyGroup');
+
+    test(`${rel}：禁漫 (JMComic / 18Comic) 网页、API、图床与发现接口全部走代理`, () => {
+      for (const host of [
+        ...sr.JMCOMIC_DOMAINS,
+        ...sr.JMCOMIC_DOMAINS.map((d) => `cdn-msp.${d}`),
+        ...sr.JMCOMIC_DISCOVERY_HOSTS,
+        // 轮换镜像兜底关键词
+        'jmcomic99.vip', '18comic-new.cc', 'jm-comic8.xyz', 'cdn-msp.jmapiproxy9.cc', 'cdn-msp2.jmapinode9.top',
+      ]) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === 'PROXY', `${host} 未走代理：${hit ? hit.rule : '无显式规则'}`);
+      }
+      assert(rules.some((l) => l.includes('/meta-rules-dat/meta/geo/geosite/classical/18comic.list,PROXY')), '缺少 MetaCubeX 18comic 规则集');
+    });
+
+    test(`${rel}：MissAV 主站、镜像、CDN 与推荐接口走代理，广告/跳转域不加入代理`, () => {
+      for (const host of [
+        ...sr.MISSAV_DOMAINS,
+        'jp.missav.ai', 'www.missav.ws', 'surrit.com', 'fourhoi.com', 'client-rapi-missav.recombee.com',
+        'missav789.com', 'missav2027.live',
+      ]) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === 'PROXY', `${host} 未走代理：${hit ? hit.rule : '无显式规则'}`);
+      }
+      for (const ad of ['tsyndicate.com', 'bluetrafficstream.com', 'rallytrck.website', 'myavlive.com', 'flushpersist.com', 'preferencenail.com', 'sunnycloudstone.com']) {
+        const hit = routeOf(rules, ad);
+        assert(!hit, `${ad} 不应显式走代理：${hit && hit.rule}`);
+      }
+      assert(rules.some((l) => l.includes('/meta-rules-dat/meta/geo/geosite/classical/missav.list,PROXY')), '缺少 MetaCubeX missav 规则集');
+    });
+
+    test(`${rel}：Pornhub 主站、地区镜像、Premium 与 CDN 走代理，广告网络不加入代理`, () => {
+      for (const host of [
+        ...sr.PORNHUB_DOMAINS,
+        'cn.pornhub.com', 'cv-h.phncdn.com', 'ei.phncdn.com', 'ss.phprcdn.com', 'pornhub-mirror.net',
+      ]) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === 'PROXY', `${host} 未走代理：${hit ? hit.rule : '无显式规则'}`);
+      }
+      assert(!routeOf(rules, 'ads.trafficjunky.net'), 'trafficjunky 广告网络不应显式走代理');
+      assert(rules.some((l) => l.includes('/meta-rules-dat/meta/geo/geosite/classical/pornhub.list,PROXY')), '缺少 MetaCubeX pornhub 规则集');
+    });
+
+    test(`${rel}：轮换镜像关键词置于国内规则之后，不拖慢高频国内流量`, () => {
+      const cnIdx = rules.indexOf('DOMAIN-SUFFIX,cn,DIRECT');
+      const qqIdx = rules.indexOf('DOMAIN-SUFFIX,qq.com,DIRECT');
+      const lanIdx = rules.findIndex((l) => l.includes('/Lan/Lan.list,DIRECT'));
+      const geoIdx = rules.indexOf('GEOIP,CN,DIRECT');
+      assert(cnIdx >= 0 && qqIdx >= 0 && lanIdx > cnIdx && geoIdx > lanIdx, '锚点顺序异常');
+      for (const kw of sr.ADULT_MIRROR_KEYWORDS.filter((l) => !l.startsWith('#'))) {
+        const idx = rules.indexOf(kw);
+        assert(idx > qqIdx && idx > cnIdx && idx < lanIdx, `${kw} 位置不合理（应在 qq/cn 之后、Lan/GEOIP 之前）`);
+      }
+    });
+
+    test(`${rel}：同生态 ACG / 漫画 / 常用站点与习惯补全命中预期策略`, () => {
+      const proxyHosts = [
+        'e-hentai.org', 'exhentai.org', 'ehgt.org', 'picacomic.com', 'img.diwodiwo.xyz',
+        'nhentai.net', 'wnacg.com', 'hitomi.la', 'hanime1.me', 'kemono.su', 'coomer.st', 'www.dlsite.com',
+        'jable.tv', 'mushroomtrack.com', 'javdb.com', 'javbus.com', 'www.xvideos.com', 'www.xnxx.com', 'xhamster.com',
+        'pixiv.co.jp', 'pixiv.cat', 'cdn.discordapp.com', 'discordcdn.com', 'reddituploads.com', 'static.twitchcdn.net',
+        'docs.rs', 'bun.sh', 'pages.dev', 'ghcr.io', 'www.kaggle.com', 'www.jetbrains.com',
+        'europepmc.org', 'doi.org', 'annas-archive.org', 'www.biomedcentral.com',
+      ];
+      for (const host of proxyHosts) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === 'PROXY', `${host}: ${hit ? hit.rule : '无显式规则'}`);
+      }
+      assert(routeOf(rules, '178.175.128.10').policy === 'PROXY', 'E-Hentai IP-CIDR 未走代理');
+      const gameExpected = isLazy ? '游戏平台' : 'PROXY';
+      for (const host of ['playvalorant.com', 'riotcdn.net', 'pvp.net']) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === gameExpected, `${host}: ${hit ? hit.rule : '无显式规则'}`);
+      }
+      const aiChecks = [
+        ['bridge.claudeusercontent.com', isLazy ? 'Claude' : 'PROXY'],
+        ['claude.com', isLazy ? 'Claude' : 'PROXY'],
+        ['ai.com', isLazy ? 'OpenAI' : 'PROXY'],
+        ['chatgpt.site', isLazy ? 'OpenAI' : 'PROXY'],
+        ['gemini.google', isLazy ? 'Gemini' : 'PROXY'],
+        ['antigravity.google', isLazy ? 'Gemini' : 'PROXY'],
+        ['jules.google.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['cloudcode-pa.googleapis.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['grokbot.com', isLazy ? 'AI' : 'PROXY'],
+        ['windsurf.com', isLazy ? 'AI' : 'PROXY'],
+        ['zed.dev', isLazy ? 'AI' : 'PROXY'],
+        ['gateway.ai.cloudflare.com', isLazy ? 'AI' : 'PROXY'],
+      ];
+      for (const [host, exp] of aiChecks) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === exp, `${host}: ${hit ? hit.rule : '无显式规则'}，应为 ${exp}`);
+      }
+    });
+  }
+
+  test('独立模块 ai-services / overseas-top500 同步新增分流', () => {
+    const aiRules = body(sectionOf(files['modules/ai-services.sgmodule'], 'Rule'));
+    assert(routeOf(aiRules, 'bridge.claudeusercontent.com').policy === 'PROXY', 'ai-services 缺少 claudeusercontent.com');
+    assert(routeOf(aiRules, 'antigravity.google').policy === 'PROXY', 'ai-services 缺少 antigravity.google');
+    assert(routeOf(aiRules, 'ai.com').policy === 'PROXY', 'ai-services 缺少 ai.com');
+
+    const ovRules = body(sectionOf(files['modules/overseas-top500.sgmodule'], 'Rule'));
+    for (const host of ['18comic.vip', 'cdn-msp.jmdanjonproxy.vip', 'missav.ai', 'surrit.com', 'pornhub.com', 'phncdn.com', 'missav999.com', 'jmcomic88.vip']) {
+      const hit = routeOf(ovRules, host);
+      assert(hit && hit.policy === 'PROXY', `overseas-top500 未代理 ${host}`);
+    }
+  });
+
+  test('Loon：不受 SR v3.3.18 分流补全影响', () => {
+    const loon = Object.entries(files).filter(([k]) => k.startsWith('loon/') || k === 'Loon_LazyGroup.conf').map(([, v]) => v).join('\n');
+    for (const token of ['jmdanjonproxy.vip', 'missav.ws', 'phncdn.com', 'antigravity.google', 'meta-rules-dat']) {
+      assert(!loon.includes(token), `Loon 不应包含 SR 专用改动：${token}`);
+    }
+  });
+};
