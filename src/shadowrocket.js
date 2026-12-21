@@ -302,8 +302,14 @@ const AI_GEMINI_EXTRA = [
   'DOMAIN,robinfrontend-pa.googleapis.com,Gemini',
   'DOMAIN,notebooklm-pa.googleapis.com,Gemini',
   'DOMAIN,notebooklm.googleapis.com,Gemini',
-  'DOMAIN,antigravity.google,Gemini',
-  'DOMAIN,antigravity-unleash.goog,Gemini',
+  'DOMAIN-SUFFIX,antigravity.google,Gemini',
+  'DOMAIN-SUFFIX,antigravity.google.com,Gemini',
+  'DOMAIN-SUFFIX,antigravity.goog,Gemini',
+  'DOMAIN-SUFFIX,antigravity-unleash.goog,Gemini',
+  'DOMAIN,antigravity.googleapis.com,Gemini',
+  'DOMAIN,antigravity-pa.googleapis.com,Gemini',
+  'DOMAIN,businessaicode.googleapis.com,Gemini',
+  'DOMAIN,aiplatform.googleapis.com,Gemini',
   'DOMAIN-SUFFIX,g.ai,Gemini',
 ];
 const AI_OPENAI_EXTRA = [
@@ -487,6 +493,12 @@ function applyAiExtras(lines) {
   return out;
 }
 
+const GOOGLE_TLD_EXTRA = [
+  // Google 自有品牌顶级域（如 *.google / *.goog）：未单列的新服务不再落入漏网之鱼（默认 DIRECT）
+  'DOMAIN-SUFFIX,google,谷歌服务',
+  'DOMAIN-SUFFIX,goog,谷歌服务',
+];
+
 function applyOverseasExtras(lines, { includeKeywords = false } = {}) {
   const out = [];
   for (const line of lines) {
@@ -498,6 +510,7 @@ function applyOverseasExtras(lines, { includeKeywords = false } = {}) {
     if (t === 'DOMAIN-SUFFIX,discord.media,PROXY') { out.push(line, ...DISCORD_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,valorantesports.com,游戏平台') { out.push(line, ...RIOT_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,monday.com,PROXY') { out.push(line, ...DEV_CLOUD_EXTRA); continue; }
+    if (t === 'DOMAIN-SUFFIX,withgoogle.com,谷歌服务') { out.push(line, ...GOOGLE_TLD_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,coingecko.com,PROXY') { out.push(line, '', ...ADULT_PROXY_RULES); continue; }
     out.push(line);
   }

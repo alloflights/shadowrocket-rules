@@ -87,6 +87,18 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
         ['chatgpt.site', isLazy ? 'OpenAI' : 'PROXY'],
         ['gemini.google', isLazy ? 'Gemini' : 'PROXY'],
         ['antigravity.google', isLazy ? 'Gemini' : 'PROXY'],
+        ['api.antigravity.google', isLazy ? 'Gemini' : 'PROXY'],
+        ['antigravity.google.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['ws.antigravity.google.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['antigravity.goog', isLazy ? 'Gemini' : 'PROXY'],
+        ['antigravity-unleash.goog', isLazy ? 'Gemini' : 'PROXY'],
+        ['sub.antigravity-unleash.goog', isLazy ? 'Gemini' : 'PROXY'],
+        ['antigravity.googleapis.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['antigravity-pa.googleapis.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['businessaicode.googleapis.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['aiplatform.googleapis.com', isLazy ? 'Gemini' : 'PROXY'],
+        ['something.goog', isLazy ? '谷歌服务' : 'PROXY'],
+        ['something.google', isLazy ? '谷歌服务' : 'PROXY'],
         ['jules.google.com', isLazy ? 'Gemini' : 'PROXY'],
         ['cloudcode-pa.googleapis.com', isLazy ? 'Gemini' : 'PROXY'],
         ['grokbot.com', isLazy ? 'AI' : 'PROXY'],
@@ -104,7 +116,14 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
   test('独立模块 ai-services / overseas-top500 同步新增分流', () => {
     const aiRules = body(sectionOf(files['modules/ai-services.sgmodule'], 'Rule'));
     assert(routeOf(aiRules, 'bridge.claudeusercontent.com').policy === 'PROXY', 'ai-services 缺少 claudeusercontent.com');
-    assert(routeOf(aiRules, 'antigravity.google').policy === 'PROXY', 'ai-services 缺少 antigravity.google');
+    for (const host of [
+      'antigravity.google', 'api.antigravity.google', 'antigravity.google.com',
+      'antigravity.goog', 'antigravity-unleash.goog',
+      'antigravity.googleapis.com', 'antigravity-pa.googleapis.com',
+      'businessaicode.googleapis.com', 'aiplatform.googleapis.com',
+    ]) {
+      assert(routeOf(aiRules, host).policy === 'PROXY', `ai-services 缺少 ${host}`);
+    }
     assert(routeOf(aiRules, 'ai.com').policy === 'PROXY', 'ai-services 缺少 ai.com');
 
     const ovRules = body(sectionOf(files['modules/overseas-top500.sgmodule'], 'Rule'));

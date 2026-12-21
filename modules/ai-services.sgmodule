@@ -88,8 +88,14 @@ DOMAIN,alkalicore-pa.clients6.google.com,PROXY
 DOMAIN,robinfrontend-pa.googleapis.com,PROXY
 DOMAIN,notebooklm-pa.googleapis.com,PROXY
 DOMAIN,notebooklm.googleapis.com,PROXY
-DOMAIN,antigravity.google,PROXY
-DOMAIN,antigravity-unleash.goog,PROXY
+DOMAIN-SUFFIX,antigravity.google,PROXY
+DOMAIN-SUFFIX,antigravity.google.com,PROXY
+DOMAIN-SUFFIX,antigravity.goog,PROXY
+DOMAIN-SUFFIX,antigravity-unleash.goog,PROXY
+DOMAIN,antigravity.googleapis.com,PROXY
+DOMAIN,antigravity-pa.googleapis.com,PROXY
+DOMAIN,businessaicode.googleapis.com,PROXY
+DOMAIN,aiplatform.googleapis.com,PROXY
 DOMAIN-SUFFIX,g.ai,PROXY
 RULE-SET,https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/Gemini/Gemini.list,PROXY
 
