@@ -1,5 +1,12 @@
 # 维护说明（v3）
 
+## 抖音左下角挂件测试模块（用户明确要求，未接入全量模块）
+- 用户截图反馈推荐流左下角“购物 | 视频同款”、应用、游戏挂件仍在，并明确要求再试解密。`modules/douyin-anchor.sgmodule` + `modules/scripts/douyin-anchor-sr.js` 为独立测试模块，不改生成产物和 Loon。
+- 与 v3.3.6 探针（解密全部 `api*-normal-*` + `aggr*`、对每个响应跑脚本、整域 amemv.com 禁 QUIC）不同：只解密 `aggr*-normal-*.amemv.com`（用户请求记录中的推荐聚合主机），脚本只匹配 `/aweme/`，QUIC 只按 `DOMAIN-WILDCARD` 禁这一类主机；评论所在 `api*-normal-*` / `api5-social-*` 完全不解密。
+- 删除字段：anchor_info / anchors / simple_promotions / promotions / product / micro_app / game_info 等；删除 is_ads / raw_ad_data 条目；大整数占位还原；非 JSON / 异常原样放行。
+- 报告页 `https://aggr26-normal-s19.amemv.com/__sr_anchor__/report`：`json=0` 说明推荐不走 aggr 或是 protobuf；`responses=0` 且推荐坏掉说明 aggr 也有证书锁定，此路不通，应撤下模块。`keys` 记录挂件相关字段名，用于下一轮补字段。尚未真机验证。
+- `tests/maintenance.js` 允许中间通配主机用 `DOMAIN-WILDCARD` 精确 QUIC 回落；`tests/sr-douyin-anchor.js` 为合成回归。
+
 ## 抖音广告网络层补充（未变更版本号）
 - 按用户要求加强 Shadowrocket 抖音广告、试玩广告和归因拦截，独立模块与全量 / 轻量模块同步；会影响其他字节系应用、广告投放后台、分享链接与部分购物功能。
 - 参考 douyin-lite @ fd19cea26e6b1c793024e5ecae98c90f3513e665 和 v2fly/domain-list-community @ 1daade8c4bb957d21d1f5c09c2b050d699e8e96c 的广告域名列表；许可证见 third_party/。

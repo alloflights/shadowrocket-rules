@@ -836,6 +836,7 @@ test('Loon：可莉插件地址规范，不含解密关键服务的插件', () =
 require('./app-fixes')({ test, assert, ROOT, files, read, body, sectionOf });
 require('./maintenance')({ test, assert, ROOT, files, read, body, sectionOf });
 require('./sr-douyin-notion')({ test, assert, files, read, body, sectionOf, routeOf });
+require('./sr-douyin-anchor')({ test, assert, read, body, sectionOf });
 require('./sr-pdd')({ test, assert, files, read, body, sectionOf, routeOf });
 require('./sr-xiaohongshu')({ test, assert, files, body, sectionOf, run });
 require('./apple-services')({ test, assert, files, read, body, sectionOf, routeOf, globMatches });

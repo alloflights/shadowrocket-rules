@@ -123,7 +123,10 @@ module.exports = function ({ test, assert, ROOT, files, read, body, sectionOf })
       const hosts = body(sectionOf(text, 'MITM')).join(',').replace(/^hostname\s*=\s*%(APPEND|INSERT)%\s*/, '').split(',').map((h) => h.trim()).filter(Boolean);
       assert(!hosts.includes('*') && !hosts.includes('-*'), '不允许全局解密或关闭其它模块的解密');
       const rules = body(sectionOf(text, 'Rule'));
-      for (const h of hosts.filter((h) => !h.startsWith('-'))) assert(rules.includes(require('../scripts/build').quicRule(h)), `缺少 QUIC 回落：${h}`);
+      for (const h of hosts.filter((h) => !h.startsWith('-'))) {
+        const exact = `AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,${h})),REJECT`;
+        assert(rules.includes(require('../scripts/build').quicRule(h)) || (h.includes('*') && rules.includes(exact)), `缺少 QUIC 回落：${h}`);
+      }
       for (const line of body(sectionOf(text, 'Rule'))) {
         const [type, value, policy] = line.split(',');
         if (/^DOMAIN(-SUFFIX)?$/.test(type) && /^REJECT/.test(policy || '')) assert(!forbidden.includes(value), `过宽拒绝：${line}`);
