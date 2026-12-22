@@ -48,6 +48,48 @@ module.exports = function ({ test, assert, read, body, sectionOf }) {
     assert(stats.stripped === 2 && stats.ads === 1 && !JSON.stringify(stats).includes('device_id'), '统计不正确或记录了查询参数');
   });
 
+  test('抖音挂件脚本：过滤品牌/GD/异步/标签广告与顶层广告候选，不误删零值正常视频', () => {
+    const payload = {
+      status_code: 0,
+      ad_candidates: [{ aweme_id: 'ad_cand_1' }],
+      preload_ads: [{ aweme_id: 'preload_1' }],
+      aweme_list: [
+        // 正常视频（含常见零值/空壳广告占位字段与普通文案中的“广告”字样）
+        {
+          aweme_id: '7400000000000000010',
+          desc: '拆解一条经典的广告创意',
+          video: { play_addr: {} },
+          is_ads: false,
+          ad_aweme_source: 0,
+          ad_link_type: 0,
+          ad_source_type: 0,
+          raw_ad_data: '',
+          ad_info: {},
+          ad_order_id: '0',
+          label_top_text: [{ text: '朋友' }],
+        },
+        // 品牌保量广告（GD Ad / 查看详情类）
+        { aweme_id: '7400000000000000011', video: {}, gd_ad: { ad_id: 1, button_text: '查看详情' } },
+        // ad_aweme_source > 0
+        { aweme_id: '7400000000000000012', video: {}, ad_aweme_source: 1 },
+        // async_ad_info / link_ad_data
+        { aweme_id: '7400000000000000013', video: {}, async_ad_info: { creative_id: 2 } },
+        { aweme_id: '7400000000000000014', video: {}, link_ad_data: { web_title: '查看详情' } },
+        // 官方“广告”标签
+        { aweme_id: '7400000000000000015', video: {}, label_top_text: [{ text: '广告' }] },
+        // aweme_type=34 商业广告卡片
+        { aweme_id: '7400000000000000016', video: {}, aweme_type: 34 },
+      ],
+    };
+    const { out, store } = run(FEED, JSON.stringify(payload));
+    assert(out.body, '未改写');
+    const j = JSON.parse(out.body);
+    assert(j.ad_candidates.length === 0 && j.preload_ads.length === 0, '顶层广告候选未清空');
+    assert(j.aweme_list.length === 1 && j.aweme_list[0].aweme_id === '7400000000000000010', `广告漏删或误删正常视频：${j.aweme_list.map((x) => x.aweme_id)}`);
+    const stats = JSON.parse(store.sr_douyin_anchor_v1);
+    assert(stats.ads === 8 && stats.adReasons.gd_ad === 1 && stats.adReasons['list:ad_candidates'] === 1, '广告命中统计不正确');
+  });
+
   test('抖音挂件脚本：无挂件、非 JSON、损坏数据原样放行', () => {
     for (const [b, t] of [['{"aweme_list":[{"aweme_id":"1","video":{}}]}'], ['\x08\x01binary', 'application/x-protobuf'], ['{"aweme_list":[', undefined], ['{"comments":[]}']]) {
       const { out } = run(FEED, b, { type: t });

@@ -1,5 +1,5 @@
-#!name=抖音左下角挂件去除（测试）
-#!desc=测试模块：只解密抖音推荐聚合接口 aggr*-normal-*.amemv.com，删除视频左下角的购物 / 视频同款 / 应用下载 / 小游戏 / 小程序挂件和推荐流广告。评论所在的 api*-normal-* 主机不解密。若推荐刷不动或评论打不开，关闭本模块即可恢复。报告页：Safari 打开 https://aggr26-normal-s19.amemv.com/__sr_anchor__/report
+#!name=抖音推荐去广告与挂件去除（测试）
+#!desc=测试模块：只解密抖音推荐聚合接口 aggr*-normal-*.amemv.com，过滤推荐流信息流广告 / 品牌广告（含 GD 广告、TopView、预加载广告候选）并删除视频左下角的购物 / 视频同款 / 应用下载 / 小游戏 / 小程序挂件。评论所在的 api*-normal-* 主机不解密。若推荐刷不动或评论打不开，关闭本模块即可恢复。报告页：Safari 打开 https://aggr26-normal-s19.amemv.com/__sr_anchor__/report
 #!author=alloflights
 #!homepage=https://github.com/alloflights/shadowrocket-rules
 #!category=测试
@@ -10,7 +10,7 @@
 AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,aggr*-normal-*.amemv.com)),REJECT
 
 [Script]
-抖音_推荐挂件去除 = type=http-response,pattern=^https:\/\/aggr\d*-normal-[^\/]+\.amemv\.com\/aweme\/,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=1,max-size=3145728,timeout=10,script-update-interval=86400
+抖音_推荐挂件去除 = type=http-response,pattern=^https:\/\/aggr\d*-normal-[^\/]+\.amemv\.com\/aweme\/,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=1,max-size=5242880,timeout=10,script-update-interval=86400
 抖音_挂件测试报告 = type=http-request,pattern=^https:\/\/aggr26-normal-s19\.amemv\.com\/__sr_anchor__\/,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=0,timeout=10,script-update-interval=86400
 
 [MITM]

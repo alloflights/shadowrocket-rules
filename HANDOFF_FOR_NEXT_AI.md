@@ -6,6 +6,7 @@
 - 删除字段：anchor_info / anchors / simple_promotions / promotions / product / micro_app / game_info 等；删除 is_ads / raw_ad_data 条目；大整数占位还原；非 JSON / 异常原样放行。
 - 报告页 `https://aggr26-normal-s19.amemv.com/__sr_anchor__/report`：`json=0` 说明推荐不走 aggr 或是 protobuf；`responses=0` 且推荐坏掉说明 aggr 也有证书锁定，此路不通，应撤下模块。`keys` 记录挂件相关字段名，用于下一轮补字段。
 - **2026-12-22 用户真机反馈“it works”**：挂件去除生效，评论区正常。说明 aggr 主机可解密，v3.3.6 的失败来自解密 api*-normal（评论主机）而非抖音整体拒绝解密。仍为独立模块，是否并入全量模块等用户决定；未拿到报告页统计。
+- **2026-12-22 信息流品牌广告扩展**：用户截图反馈推荐流仍有“广告 + 查看详情 >”类品牌信息流广告，要求整合到同一个独立模块（不放主配置）。已在 `modules/scripts/douyin-anchor-sr.js` 扩展识别 `gd_ad` / `ad_aweme_source` / `aweme_raw_ad` / `async_ad_info` / `link_ad_data` / `ad_link_type` / `ad_source_type` / `splash_info` / `aweme_type=34` / `label_top_text` 官方“广告”标签及顶层 `ad_candidates` / `preload_ads` 等候选广告数组，同时把 `modules/douyin-anchor.sgmodule` 的 `max-size` 提至 5 MiB（避免含大广告 payload 的推荐响应超限跳过脚本），报告页新增 `adReasons` 统计便于后续排查漏网字段。仍只解密 `aggr*-normal-*.amemv.com`，未改动主配置、全量模块与 Loon；尚未真机验证。
 - `tests/maintenance.js` 允许中间通配主机用 `DOMAIN-WILDCARD` 精确 QUIC 回落；`tests/sr-douyin-anchor.js` 为合成回归。
 
 ## 抖音广告网络层补充（未变更版本号）
