@@ -4,7 +4,8 @@
 - 用户截图反馈推荐流左下角“购物 | 视频同款”、应用、游戏挂件仍在，并明确要求再试解密。`modules/douyin-anchor.sgmodule` + `modules/scripts/douyin-anchor-sr.js` 为独立测试模块，不改生成产物和 Loon。
 - 与 v3.3.6 探针（解密全部 `api*-normal-*` + `aggr*`、对每个响应跑脚本、整域 amemv.com 禁 QUIC）不同：只解密 `aggr*-normal-*.amemv.com`（用户请求记录中的推荐聚合主机），脚本只匹配 `/aweme/`，QUIC 只按 `DOMAIN-WILDCARD` 禁这一类主机；评论所在 `api*-normal-*` / `api5-social-*` 完全不解密。
 - 删除字段：anchor_info / anchors / simple_promotions / promotions / product / micro_app / game_info 等；删除 is_ads / raw_ad_data 条目；大整数占位还原；非 JSON / 异常原样放行。
-- 报告页 `https://aggr26-normal-s19.amemv.com/__sr_anchor__/report`：`json=0` 说明推荐不走 aggr 或是 protobuf；`responses=0` 且推荐坏掉说明 aggr 也有证书锁定，此路不通，应撤下模块。`keys` 记录挂件相关字段名，用于下一轮补字段。尚未真机验证。
+- 报告页 `https://aggr26-normal-s19.amemv.com/__sr_anchor__/report`：`json=0` 说明推荐不走 aggr 或是 protobuf；`responses=0` 且推荐坏掉说明 aggr 也有证书锁定，此路不通，应撤下模块。`keys` 记录挂件相关字段名，用于下一轮补字段。
+- **2026-12-22 用户真机反馈“it works”**：挂件去除生效，评论区正常。说明 aggr 主机可解密，v3.3.6 的失败来自解密 api*-normal（评论主机）而非抖音整体拒绝解密。仍为独立模块，是否并入全量模块等用户决定；未拿到报告页统计。
 - `tests/maintenance.js` 允许中间通配主机用 `DOMAIN-WILDCARD` 精确 QUIC 回落；`tests/sr-douyin-anchor.js` 为合成回归。
 
 ## 抖音广告网络层补充（未变更版本号）
@@ -99,7 +100,7 @@
 
 ## 抖音 38.4.0 与 Notion（v3.3.6）
 
-- 临时只读测试（commit 5d38c5c）在用户 iPhone 上只能刷两个视频、评论区打不开：抖音 38.4.0 不接受解密 `api*-normal-*.amemv.com` / `aggr*`。测试模块已撤下。不要再解密抖音 App 接口，也不要恢复旧的推荐流脚本。
+- 临时只读测试（commit 5d38c5c）在用户 iPhone 上只能刷两个视频、评论区打不开：抖音 38.4.0 不接受解密 `api*-normal-*.amemv.com` / `aggr*`。测试模块已撤下。不要再解密 `api*-normal-*` 等评论 / 通用接口，也不要恢复旧的推荐流脚本；只解密 aggr 推荐主机的方案见文首 douyin-anchor（已真机可用）。
 - 因此推荐流里的广告、带货和挂游戏下载链接的推广视频，无法在小火箭里按字段过滤；它们和正常视频共用推荐接口与 `douyinvod.com`。
 - `src/shadowrocket.js` 的 `DOUYIN_ADS` 只给小火箭两个广告模块追加广告 / 线索表单 / 遥测主机；用户真实请求记录中的推荐、评论、视频、图片、直播、配置主机由 `tests/sr-douyin-notion.js` 保护。`p3-developer.bytemaimg.com`（小程序 / 小游戏图标）故意不拦。
 - Notion：用户改为走代理。`notionProxy()` 只改小火箭主配置和海外分流模块；Loon 保持原直连基线（fixture `loonExpect`）。
