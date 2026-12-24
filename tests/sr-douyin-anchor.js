@@ -24,27 +24,23 @@ module.exports = function ({ test, assert, read, body, sectionOf }) {
     return { out, store, notes };
   }
 
-  test('抖音专攻模块：覆盖实测推荐/核心/搜索/同城主机，显式绕开评论社交与风控主机', () => {
+  test('抖音专攻模块：只解密无证书锁定的 aggr 推荐主机，严禁解密已锁定的 api* / snssdk 主机', () => {
     const hosts = body(sectionOf(MOD, 'MITM')).join(',').replace(/^hostname\s*=\s*%APPEND%\s*/, '').split(',').map((h) => h.trim());
-    for (const expected of ['aggr*-normal-*.amemv.com', 'api-normal-*.amemv.com', 'api*-normal-*.amemv.com', 'api*-core-*.amemv.com', 'search*-search-*.amemv.com', 'life*-normal-*.amemv.com']) {
-      assert(hosts.includes(expected), `缺少实测主机：${expected}`);
-    }
-    for (const forbidden of ['api5-social-m-hl.amemv.com', 'api*-social-*.amemv.com', 'webcast*.amemv.com', '*.amemv.com']) {
-      assert(!hosts.includes(forbidden), `不应解密：${forbidden}`);
-    }
+    assert(hosts.length === 1 && hosts[0] === 'aggr*-normal-*.amemv.com', `解密范围过宽或含证书锁定主机：${hosts}`);
     const rules = body(sectionOf(MOD, 'Rule'));
     assert(!rules.some((l) => /DOMAIN-SUFFIX,amemv\.com/.test(l)), '不能对整个 amemv.com 禁用 QUIC');
     const re = new RegExp(body(sectionOf(MOD, 'Script'))[0].match(/pattern=(.*?),script-path=/)[1]);
-    for (const u of [FEED, AGGR_FEED, SEARCH, LIFE, DETAIL, 'https://api5-core-hl.amemv.com/aweme/v2/feed/', 'https://aweme.snssdk.com/aweme/v1/feed/']) {
+    for (const u of [AGGR_FEED, 'https://aggr26-normal-s19.amemv.com/api/ad/v1/feed/']) {
       assert(re.test(u), `未匹配目标接口：${u}`);
     }
     for (const u of [
+      FEED,
       'https://api5-normal-zb.amemv.com/aweme/v2/comment/list/',
       'https://api-normal-m.amemv.com/aweme/v1/comment/list/',
       'https://api5-social-m-hl.amemv.com/aweme/v1/comment/list/',
       'https://aggr26-normal-s19.amemv.com/__sr_anchor__/report',
     ]) {
-      assert(!re.test(u), `误匹配评论或报告接口：${u}`);
+      assert(!re.test(u), `误匹配非 aggr 或报告接口：${u}`);
     }
   });
 
