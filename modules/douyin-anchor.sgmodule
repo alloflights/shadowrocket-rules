@@ -1,17 +1,41 @@
-#!name=抖音推荐去广告与挂件去除（测试）
-#!desc=测试模块：只解密抖音推荐聚合接口 aggr*-normal-*.amemv.com，过滤推荐流信息流广告 / 品牌广告（含 GD 广告、TopView、预加载广告候选）并删除视频左下角的购物 / 视频同款 / 应用下载 / 小游戏 / 小程序挂件。评论所在的 api*-normal-* 主机不解密。若推荐刷不动或评论打不开，关闭本模块即可恢复。报告页：Safari 打开 https://aggr26-normal-s19.amemv.com/__sr_anchor__/report
+#!name=抖音全量去广告与挂件去除（专攻版）
+#!desc=抖音专攻净化模块：精准解密推荐 / 核心 / 搜索 / 同城 / 开屏主机（彻底绕开评论所在的 api*-social-*、直播 webcast*、长连接及 mssdk/abtest），拦截开屏、推荐流信息流广告、品牌/GD/TopView 广告、搜索广告、同城推广及左下角购物/同款/应用/小游戏/小程序挂件，并补齐日志/小游戏图床网络层拦截。若异常，关闭本模块即可恢复。报告页：Safari 打开 https://aggr26-normal-s19.amemv.com/__sr_anchor__/report
 #!author=alloflights
 #!homepage=https://github.com/alloflights/shadowrocket-rules
-#!category=测试
+#!category=应用净化
 #!system=ios
 
 [Rule]
-# 只对解密的推荐聚合主机禁用 QUIC（迫使走 TCP 以便脚本生效），评论 / 视频 / 直播主机的 QUIC 不受影响
+# 仅对被解密的抖音业务主机禁用 UDP/443（迫使走 TCP 以便重写与脚本生效），不碰评论 / 直播 / 视频 CDN
 AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,aggr*-normal-*.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,api-normal-*.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,api*-normal-*.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,api*-core-*.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,api*-platform-*.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,search*-search-*.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN-WILDCARD,life*-normal-*.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN,api.amemv.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN,aweme.snssdk.com)),REJECT
+AND,((PROTOCOL,UDP),(DST-PORT,443),(DOMAIN,is.snssdk.com)),REJECT
+
+# 实测日志补齐：抖音新版轮换日志机房与小游戏/电商推广素材域（放行 mssdk / abtest）
+DOMAIN-KEYWORD,mon11-misc,REJECT
+DOMAIN-KEYWORD,log5-misc,REJECT
+DOMAIN-KEYWORD,rtlog3-applog,REJECT
+DOMAIN-KEYWORD,-mgsdk-sign.byteimg.com,REJECT
+DOMAIN-SUFFIX,p3-ecom-search.byteimg.com,REJECT
+
+[URL Rewrite]
+# 纯开屏 / 商业广告 / 悬浮挂件 / 红包任务接口直接返回空字典，零脚本开销
+^https:\/\/(?:(?:aggr\d*|api\d*|life\d*)-(?:normal|core|platform)[^\/]*|search\d*-search[^\/]*|api)\.amemv\.com\/api\/ad\/splash\/ - reject-dict
+^https:\/\/(?:aweme|is)\.snssdk\.com\/api\/ad\/splash\/ - reject-dict
+^https:\/\/(?:(?:aggr\d*|api\d*|life\d*)-(?:normal|core|platform)[^\/]*|api)\.amemv\.com\/aweme\/v\d+\/(?:splash|ad\/|commercialize\/|promote\/|pendant\/|luckycat\/) - reject-dict
+^https:\/\/(?:aweme|is)\.snssdk\.com\/aweme\/v\d+\/(?:splash|ad\/|commercialize\/|promote\/|pendant\/|luckycat\/) - reject-dict
 
 [Script]
-抖音_推荐挂件去除 = type=http-response,pattern=^https:\/\/aggr\d*-normal-[^\/]+\.amemv\.com\/aweme\/,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=1,max-size=5242880,timeout=10,script-update-interval=86400
-抖音_挂件测试报告 = type=http-request,pattern=^https:\/\/aggr26-normal-s19\.amemv\.com\/__sr_anchor__\/,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=0,timeout=10,script-update-interval=86400
+# 仅对信息流 / 搜索 / 详情 / 同城 / 商业广告接口执行净化脚本，显式排除评论 / IM / 账号 / 设置接口
+抖音_全量去广告与挂件去除 = type=http-response,pattern=^https:\/\/(?:(?:(?:aggr\d*|api\d*|life\d*)-(?:normal|core|platform)[^\/]*|search\d*-search[^\/]*|api)\.amemv\.com|(?:aweme|is)\.snssdk\.com)\/(?:aweme\/v\d+\/(?:feed|follow\/feed|nearby\/feed|familiar\/feed|general\/search|search\/item|discover\/search|aweme\/detail|multi\/aweme\/detail|category\/list|hot\/search|mix\/aweme|life\/|commerce\/)|api\/ad\/),script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=1,max-size=5242880,timeout=10,script-update-interval=86400
+抖音_挂件测试报告 = type=http-request,pattern=^https:\/\/(?:aggr26-normal-s19|api-normal-m)\.amemv\.com\/__sr_anchor__\/,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=0,timeout=10,script-update-interval=86400
 
 [MITM]
-hostname = %APPEND% aggr*-normal-*.amemv.com
+hostname = %APPEND% aggr*-normal-*.amemv.com, api-normal-*.amemv.com, api*-normal-*.amemv.com, api*-core-*.amemv.com, api*-platform-*.amemv.com, search*-search-*.amemv.com, life*-normal-*.amemv.com, api.amemv.com, aweme.snssdk.com, is.snssdk.com
