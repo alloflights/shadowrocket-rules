@@ -9,7 +9,8 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
     'pull-flv-l13.douyincdn.com', 'lf26-dy-cdn-tos.bytegecko.com', 'p26-im-emoticon-sign.byteimg.com', 'tnc0-alisc1.zijieapi.com',
     'vcs-lf.zijieapi.com', 'saveu5-normal-hl.zijieapi.com', 'relation.zijieapi.com',
     'lf3-static.bytednsdoc.com', 'n98-lf-effect-aweme-302-ncdn.byteeffecttos.com', 'api5-hl.qishui.com', 'm.baike.com',
-    'mssdk3-normal-lf.zijieapi.com', 'mssdk5-normal-zb.zijieapi.com', 'abtest3-misc-lf.zijieapi.com', 'abtest3-misc-hl.zijieapi.com'];
+    'mssdk3-normal-lf.zijieapi.com', 'mssdk5-normal-zb.zijieapi.com', 'abtest3-misc-lf.zijieapi.com', 'abtest3-misc-hl.zijieapi.com',
+    'abtest-ch.snssdk.com', 'sdfp.snssdk.com'];
   for (const rel of SR_MODULES) {
     const rules = body(sectionOf(files[rel] || read(rel), 'Rule'));
     test(`${rel}：抖音补充拦截全部生效`, () => {
@@ -48,6 +49,17 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
       }
     });
   }
+  for (const rel of ['Shadowrocket_LazyGroup_Merged.conf', 'Shadowrocket_AllInOne_Ultimate.conf']) test(`${rel}：抖音评论接口与图床显式直连且走本地系统 DNS`, () => {
+    const rules = body(sectionOf(files[rel] || read(rel), 'Rule'));
+    const hosts = sectionOf(files[rel] || read(rel), 'Host').join('\n');
+    for (const host of ['api5-normal-zb.amemv.com', 'api5-social-m-hl.amemv.com', 'p3-sign.douyinpic.com', 'p26-im-emoticon-sign.byteimg.com', 'lf26-dy-cdn-tos.bytegecko.com']) {
+      const hit = routeOf(rules, host);
+      assert(hit && hit.policy === 'DIRECT', `${host} 未显式直连：${hit ? hit.rule : '无显式规则'}`);
+    }
+    for (const h of ['*.amemv.com = server:system', '*.douyinpic.com = server:system', '*.byteimg.com = server:system', '*.bytegecko.com = server:system']) {
+      assert(hosts.includes(h), `[Host] 缺少 ${h}`);
+    }
+  });
   for (const rel of ['Shadowrocket_LazyGroup_Merged.conf', 'Shadowrocket_AllInOne_Ultimate.conf']) test(`${rel}：Notion 全部走代理`, () => {
     const rules = body(sectionOf(files[rel] || read(rel), 'Rule'));
     for (const host of ['www.notion.so', 'msgstore.www.notion.so', 'api.notion.com', 'mail.notion.so', 'calendar.notion.so', 'x.notion.site',

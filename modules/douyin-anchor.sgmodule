@@ -24,7 +24,7 @@ DOMAIN-SUFFIX,p3-ecom-search.byteimg.com,REJECT
 ^https:\/\/aggr\d*-normal-[^\/]+\.amemv\.com\/aweme\/v\d+\/(?:splash|ad\/|commercialize\/|promote\/|pendant\/|luckycat\/) - reject-dict
 
 [Script]
-抖音_全量去广告与挂件去除 = type=http-response,pattern=^https:\/\/aggr\d*-normal-[^\/]+\.amemv\.com\/(?:aweme\/|api\/ad\/),script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=1,max-size=5242880,timeout=10,script-update-interval=86400
+抖音_全量去广告与挂件去除 = type=http-response,pattern=^https:\/\/aggr\d*-normal-[^\/]+\.amemv\.com\/(?:aweme\/(?!v\d+\/comment\/)|api\/ad\/),script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=1,max-size=5242880,timeout=10,script-update-interval=86400
 抖音_挂件测试报告 = type=http-request,pattern=^https:\/\/aggr26-normal-s19\.amemv\.com\/__sr_anchor__\/,script-path=https://cdn.jsdelivr.net/gh/alloflights/shadowrocket-rules@main/modules/scripts/douyin-anchor-sr.js,requires-body=0,timeout=10,script-update-interval=86400
 
 [MITM]

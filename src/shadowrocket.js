@@ -109,10 +109,11 @@ const obsolete = new Set([
   'DOMAIN-SUFFIX,wxsnsdy.wxs.qq.com,REJECT',
   'DOMAIN-SUFFIX,wxsnsdythumb.wxs.qq.com,REJECT',
   'DOMAIN-SUFFIX,abtest3-misc-lf.zijieapi.com,REJECT',
+  'DOMAIN-SUFFIX,abtest-ch.snssdk.com,REJECT',
   'DOMAIN-SUFFIX,mssdk3-normal-lf.zijieapi.com,REJECT',
 ]);
 // Douyin / ByteDance ad, lead-form and telemetry hosts. Never touch feed,
-// comment, video, image, live, Metasec (mssdk), abtest or config hosts (feed cannot be MITM'd on 38.x).
+// comment, video, image, live, Metasec (mssdk/sdfp), abtest or config hosts (feed cannot be MITM'd on 38.x).
 // v3.3.8: user asked to kill everything killable at the network layer.
 const DOUYIN_ADS = [
   'DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT',
@@ -171,10 +172,9 @@ const DOUYIN_ADS = [
   'DOMAIN-SUFFIX,sm.toutiao.com,REJECT',
   'DOMAIN-SUFFIX,zlink.ugsdk.cn,REJECT',
   'DOMAIN-SUFFIX,activity-ag.awemeughun.com,REJECT',
-  // --- v3.3.13 新增：字节商业化统计、扩展日志与设备指纹打点 ---
+  // --- v3.3.13 新增：字节商业化统计与扩展日志（放行 sdfp/mssdk/abtest 避免评论接口卡顿） ---
   'DOMAIN-SUFFIX,bds.snssdk.com,REJECT',
   'DOMAIN-SUFFIX,extlog.snssdk.com,REJECT',
-  'DOMAIN-SUFFIX,sdfp.snssdk.com,REJECT',
   'DOMAIN-SUFFIX,log-hl.snssdk.com,REJECT',
   'DOMAIN-SUFFIX,log-lf.snssdk.com,REJECT',
   'DOMAIN-SUFFIX,log-lq.snssdk.com,REJECT',
@@ -591,6 +591,12 @@ function applyAcademicGroup(lines) {
   return out;
 }
 
+// 抖音核心接口 / 评论区头像 / 表情图床 / UI 资源显式直连（不依赖远程 DouYin.list，避免穿透到关键词/GEOIP 拖慢评论加载）
+const DOUYIN_CORE_DIRECT = [
+  'amemv.com', 'douyinpic.com', 'douyinvod.com', 'douyinstatic.com', 'idouyinvod.com',
+  'byteimg.com', 'bytegecko.com', 'byteeffecttos.com', 'bytecdn.cn', 'zjcdn.com',
+].map((d) => `DOMAIN-SUFFIX,${d},DIRECT`);
+
 function applyOverseasExtras(lines, { includeKeywords = false } = {}) {
   const out = [];
   for (const line of lines) {
@@ -605,6 +611,7 @@ function applyOverseasExtras(lines, { includeKeywords = false } = {}) {
       );
       continue;
     }
+    if (t === 'DOMAIN-SUFFIX,douyin.com,DIRECT') { out.push(line, ...DOUYIN_CORE_DIRECT); continue; }
     if (t === 'DOMAIN-SUFFIX,sci-hub.ru,PROXY') { out.push(line, ...ACADEMIC_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,fanbox.cc,PROXY') { out.push(line, ...PIXIV_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,jtvnw.net,PROXY') { out.push(line, ...TWITCH_EXTRA); continue; }
