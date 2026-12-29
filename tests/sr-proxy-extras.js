@@ -111,6 +111,36 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
         assert(hit && hit.policy === exp, `${host}: ${hit ? hit.rule : '无显式规则'}，应为 ${exp}`);
       }
     });
+
+    test(`${rel}：Z-Library (zlib) 全域名、轮换镜像与规则集全部走代理`, () => {
+      for (const host of [
+        ...sr.ZLIBRARY_DOMAINS,
+        'zh.z-lib.sk', 'zh.z-library.sk', 'dl.zlibcdn.com',
+        'z-lib.new', 'zlibrary-new.se', 'singlelogin.new', 'zlib99.org',
+      ]) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === 'PROXY', `${host} 未走代理：${hit ? hit.rule : '无显式规则'}`);
+      }
+      assert(rules.some((l) => l.includes('/meta-rules-dat/meta/geo/geosite/classical/z-library.list,PROXY')), '缺少 MetaCubeX z-library 规则集');
+    });
+
+    test(`${rel}：南开大学相关域名全部直连且进入 skip-proxy / always-real-ip / [Host]`, () => {
+      const fullText = files[rel] || read(rel);
+      const general = sectionOf(fullText, 'General').join('\n');
+      const hosts = sectionOf(fullText, 'Host').join('\n');
+      for (const host of [
+        ...sr.NANKAI_DOMAINS,
+        'www.nankai.edu.cn', 'mail.nankai.edu.cn', 'ehall.nankai.edu.cn',
+        'webvpn.nankai.edu.cn', 'iam.nankai.edu.cn', 'lib.nankai.edu.cn',
+        'www.nkuaa.org', 'www.nku.cn',
+      ]) {
+        const hit = routeOf(rules, host);
+        assert(hit && hit.policy === 'DIRECT', `${host} 未直连：${hit ? hit.rule : '无显式规则'}`);
+      }
+      assert(/skip-proxy = [^\n]*\*\.nankai\.edu\.cn/.test(general), 'skip-proxy 缺少 *.nankai.edu.cn');
+      assert(/always-real-ip = [^\n]*\*\.nankai\.edu\.cn/.test(general), 'always-real-ip 缺少 *.nankai.edu.cn');
+      assert(hosts.includes('*.nankai.edu.cn = server:system'), '[Host] 缺少 *.nankai.edu.cn = server:system');
+    });
   }
 
   test('独立模块 ai-services / overseas-top500 同步新增分流', () => {
@@ -127,7 +157,10 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
     assert(routeOf(aiRules, 'ai.com').policy === 'PROXY', 'ai-services 缺少 ai.com');
 
     const ovRules = body(sectionOf(files['modules/overseas-top500.sgmodule'], 'Rule'));
-    for (const host of ['18comic.vip', 'cdn-msp.jmdanjonproxy.vip', 'missav.ai', 'surrit.com', 'pornhub.com', 'phncdn.com', 'missav999.com', 'jmcomic88.vip']) {
+    for (const host of [
+      '18comic.vip', 'cdn-msp.jmdanjonproxy.vip', 'missav.ai', 'surrit.com', 'pornhub.com', 'phncdn.com', 'missav999.com', 'jmcomic88.vip',
+      'z-lib.sk', 'z-library.sk', 'singlelogin.re', 'zlib.pub', 'zlib99.org',
+    ]) {
       const hit = routeOf(ovRules, host);
       assert(hit && hit.policy === 'PROXY', `overseas-top500 未代理 ${host}`);
     }
@@ -135,7 +168,7 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
 
   test('Loon：不受 SR v3.3.18 分流补全影响', () => {
     const loon = Object.entries(files).filter(([k]) => k.startsWith('loon/') || k === 'Loon_LazyGroup.conf').map(([, v]) => v).join('\n');
-    for (const token of ['jmdanjonproxy.vip', 'missav.ws', 'phncdn.com', 'antigravity.google', 'meta-rules-dat']) {
+    for (const token of ['jmdanjonproxy.vip', 'missav.ws', 'phncdn.com', 'antigravity.google', 'meta-rules-dat', 'nankai.edu.cn']) {
       assert(!loon.includes(token), `Loon 不应包含 SR 专用改动：${token}`);
     }
   });

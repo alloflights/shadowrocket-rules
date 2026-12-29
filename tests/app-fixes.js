@@ -140,6 +140,24 @@ module.exports = function ({ test, assert, ROOT, files, read, body, sectionOf })
     }
     assert(!base.find(u => u.id === 'zhihu').rewrites.some(x => /real_time_launch_v2|root\\\/window|popovers_v2|bubble/.test(x)), 'Loon 共享规则被改动');
   });
+  test('知乎开屏加固：屏蔽 HTTPDNS/直连 IP 并关闭 /v3/config 内置 LocalDNS', () => {
+    for (const module of ['modules/zhihu.sgmodule', 'modules/adblock-ultimate.sgmodule']) {
+      const rules = body(sectionOf(files[module], 'Rule'));
+      for (const r of [
+        'DOMAIN,appcloud.zhihu.com,REJECT',
+        'DOMAIN,appcloud2.in.zhihu.com,REJECT',
+        'DOMAIN,mqtt.zhihu.com,REJECT',
+        'IP-CIDR,103.41.167.237/32,REJECT,no-resolve',
+        'IP-CIDR6,2402:4e00:1200:ed00:0:9089:6dac:96b6/128,REJECT,no-resolve',
+      ]) assert(rules.includes(r), `${module} 缺少 ${r}`);
+    }
+    const cfgOut = parse('zhihu-sr.js', 'https://appcloud2.zhihu.com/v3/config', {
+      config: { zhcnh_thread_sync: { isOpenLocalDNS: '1', LocalDNSSetHostWhiteList: ['api.zhihu.com'], ZHBackUpIP_Switch_Open: '1' } },
+    });
+    assert(cfgOut.config.zhcnh_thread_sync.isOpenLocalDNS === '0', '未关闭 isOpenLocalDNS');
+    assert(cfgOut.config.zhcnh_thread_sync.LocalDNSSetHostWhiteList.length === 0, '未清空 LocalDNSSetHostWhiteList');
+    assert(cfgOut.config.zhcnh_thread_sync.ZHBackUpIP_Switch_Open === '0', '未关闭 ZHBackUpIP_Switch_Open');
+  });
   test('知乎新版回答/文章详情：接入现有脚本，保留正文及问题导航', () => {
     for (const path of ['answers/v2/42?foo=1', 'articles/v2/42']) {
       assert(matches(script('zhihu'), zh + path), `未接入 ${path}`);

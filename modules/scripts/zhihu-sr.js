@@ -58,7 +58,7 @@
             body = { code: 0, message: "success", data: [] };
         }
         // 2. 开屏广告与商业启动兜底
-        else if (url.indexOf("/commercial_api/real_time_launch") !== -1 || url.indexOf("/commercial_api/launch_v2") !== -1) {
+        else if (/\/commercial_api\/(?:real_time_launch|launch)(?:_v\d+)?(?:\/|$)/.test(url)) {
             if (body.launch) {
                 try {
                     var launch = JSON.parse(body.launch);
@@ -204,8 +204,12 @@
         // 13. 配置中心拦截备用广告路由、第三方SDK(JAD/Tanx/GDT/Pangle)配置与商业开关
         else if (url.indexOf("/v3/config") !== -1) {
             if (body.config && typeof body.config === "object") {
-                if (body.config.zhcnh_thread_sync && body.config.zhcnh_thread_sync.ZHBackUpIP_Switch_Open) {
+                if (body.config.zhcnh_thread_sync && typeof body.config.zhcnh_thread_sync === "object") {
+                    body.config.zhcnh_thread_sync.LocalDNSSetHostWhiteList = [];
+                    body.config.zhcnh_thread_sync.isOpenLocalDNS = "0";
                     body.config.zhcnh_thread_sync.ZHBackUpIP_Switch_Open = "0";
+                    body.config.zhcnh_thread_sync.dns_ip_detector_operation_lock = "1";
+                    body.config.zhcnh_thread_sync.ZHHTTPSessionManager_setupZHHTTPHeaderField = "1";
                 }
                 if (body.config.commercial_switch) {
                     body.config.commercial_switch = "0";

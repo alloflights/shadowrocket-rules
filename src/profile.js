@@ -38,6 +38,7 @@ const TUN_EXCLUDED = [
 // SR 最新用户决策：Apple 一律直连；共享基础列表继续供 Loon 使用。
 const SR_SKIP_PROXY = [...new Set([
   ...SKIP_PROXY,
+  ...require('./shadowrocket').nankaiPatterns(),
   ...apple.DIRECT_SUFFIXES.flatMap((d) => [d, `*.${d}`]), ...apple.DIRECT_HOSTS,
 ])];
 const SR_REAL_IP = [...new Set([
@@ -191,6 +192,10 @@ const srHost = `${host.trimEnd()}
 *.xmcdn.com = server:system
 *.pstatp.com = server:system
 *.gtimg.cn = server:system
+*.nankai.edu.cn = server:system
+*.nankai.cn = server:system
+*.nku.edu.cn = server:system
+*.nku.cn = server:system
 `;
 
 module.exports = { general, proxyGroups, AIO_POLICY, host, srHost, CRITICAL, criticalPatterns, SKIP_PROXY, ALWAYS_REAL_IP, TUN_EXCLUDED };

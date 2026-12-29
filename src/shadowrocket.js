@@ -3,8 +3,13 @@
 const r = String.raw;
 const MEDIA_SUFFIXES = ['qpic.cn', 'qlogo.cn', 'wx.qq.com', 'wxapp.tc.qq.com', 'vweixinf.tc.qq.com', 'vweixinthumb.tc.qq.com', 'up-hl.3g.qq.com', 'yun-hl.3g.qq.com', 'wx.gtimg.com', 'wxs.qq.com'];
 const DNS_HOSTS = ['dns.weixin.qq.com', 'dns.weixin.qq.com.cn', 'aedns.weixin.qq.com'];
+const NANKAI_DOMAINS = [
+  'nankai.edu.cn', 'nankai.cn', 'nankai.org', 'nankai.org.cn', 'nankai.com', 'nankai.com.cn',
+  'nku.edu.cn', 'nku.cn', 'nkuaa.org', 'nkuf.org.cn',
+];
+const nankaiPatterns = () => NANKAI_DOMAINS.flatMap(d => [d, `*.${d}`]);
 const guardRules = () => ['# QQ / 微信原生解析与共用媒体保护；不放行整个 qq.com / weixin.qq.com', ...DNS_HOSTS.map(h => `DOMAIN,${h},DIRECT`), ...MEDIA_SUFFIXES.map(h => `DOMAIN-SUFFIX,${h},DIRECT`)];
-const realIP = () => [...DNS_HOSTS, ...MEDIA_SUFFIXES.flatMap(h => [h, `*.${h}`])];
+const realIP = () => [...DNS_HOSTS, ...MEDIA_SUFFIXES.flatMap(h => [h, `*.${h}`]), ...nankaiPatterns()];
 const ALI = r`^https?:\/\/(?:acs\.m\.taobao\.com|guide-acs\.m\.taobao\.com|(?:g-)?acs\.m\.goofish\.com|h5api\.m\.(?:taobao|goofish)\.com)\/(?:gw|h5)\/`;
 const SPLASH = ALI + r`mtop\.taobao\.(?:idlecommerce\.splash|idle\.local\.splash|idle\.home\.welcome)(?:[./?]|$)`;
 const TAO = `(?:${ALI}${r`mtop\.taobao\.wireless\.home\.splash\.awesome\.get(?:[/?]|$)`}|${r`^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.cloudvideo\.video\.query(?:[/?]|$)`})`;
@@ -32,15 +37,29 @@ function xhsSR(u) {
 function adapt(u) {
   u = { ...u, rules: Array.isArray(u.shadowrocketRules) ? u.shadowrocketRules : u.rules };
   if (u.id === 'zhihu') {
+    // Block Zhihu HTTPDNS / direct-IP dispatch and MQTT push so splash ad requests
+    // cannot bypass MITM on api.zhihu.com (ref fmz200 2026-11).
+    u.rules = [...(u.rules || []),
+      'DOMAIN,appcloud.zhihu.com,REJECT',
+      'DOMAIN,appcloud2.in.zhihu.com,REJECT',
+      'DOMAIN,mqtt.zhihu.com,REJECT',
+      'DOMAIN,zxid-m.mobileservice.cn,REJECT',
+      'IP-CIDR,103.41.167.237/32,REJECT,no-resolve',
+      'IP-CIDR6,2402:4e00:1200:ed00:0:9089:6dac:96b6/128,REJECT,no-resolve',
+    ];
     // Known ad-only answer/article bottom endpoints; do not blanket-block commercial_api.
     u.rewrites = [...(u.rewrites || []),
       // Known launch and promotion-popup endpoints, narrowly scoped to exact paths.
       // Popup endpoints can also carry other notices; no feed or account APIs blocked.
-      r`^https?:\/\/api\.zhihu\.com\/commercial_api\/real_time_launch_v2\/?(?:[?#]|$) - reject-dict`,
+      r`^https?:\/\/api\.zhihu\.com\/commercial_api\/real_time_launch(?:_v\d+)?\/?(?:[?#]|$) - reject-dict`,
+      r`^https?:\/\/api\.zhihu\.com\/commercial_api\/launch(?:_v\d+)?\/?(?:[?#]|$) - reject-dict`,
+      r`^https?:\/\/api\.zhihu\.com\/ab\/api\/v1\/products\/zhihu\/platforms\/ios\/config - reject`,
+      r`^https?:\/\/zhstatic\.zhihu\.com\/brand-ad - reject`,
       r`^https?:\/\/api\.zhihu\.com\/(?:root\/window|market\/popovers_v2|content-distribution-core\/bubble\/common\/settings)\/?(?:[?#]|$) - reject-dict`,
       r`^https?:\/\/api\.zhihu\.com\/commercial_api\/(?:answer|article)\/\d+\/bottom-v2\/?(?:[?#]|$) - reject-dict`,
       r`^https?:\/\/api\.zhihu\.com\/distribute\/rhea\/qa_ad_card\/h5\/recommendation\/?(?:[?#]|$) - reject-dict`,
     ];
+    u.mitm = [...new Set([...(u.mitm || []).filter(h => h !== 'appcloud2.in.zhihu.com'), 'zhstatic.zhihu.com'])];
     u.scripts = u.scripts.map(s => ({ ...s, script: 'zhihu-sr.js', pattern: s.pattern
       .replace('|search\\/tabs', '|search\\/tabs|search\\/top_search\\/tabs\\/hot\\/items(?:[/?#]|$)')
       .replace('topstory\\/hot-lists', '(?:v4\\/)?topstory\\/hot-lists')
@@ -354,6 +373,26 @@ const AI_TOOLS_EXTRA = [
   'DOMAIN,gateway.ai.cloudflare.com,AI',
 ];
 
+// Z-Library (zlib) 官方主域、历史/轮换镜像、单点登录与下载 CDN（参考 v2fly/domain-list-community 与 r/zlibrary）
+const ZLIBRARY_DOMAINS = [
+  'z-lib.sk', 'z-lib.gd', 'z-lib.fm', 'z-lib.gl', 'z-lib.gs', 'z-lib.id', 'z-lib.io', 'z-lib.is',
+  'z-lib.do', 'z-lib.li', 'z-lib.fo', 'z-lib.by', 'z-lib.org', 'z-lib.cc', 'z-lib.cx', 'z-lib.mx',
+  'z-lib.rs', 'z-lib.club',
+  'z-library.sk', 'z-library.se', 'z-library.rs', 'z-library.do', 'z-library.ec', 'z-library.co',
+  'z-library.cc', 'z-library.org', 'z-library.gs', 'z-library.id', 'z-library.bz',
+  'zlib.pub', 'zlib.by', 'zlib.ee', 'zlib.re', 'zlib.se', 'zlib.li', 'zlib.rs', 'zlib.is',
+  'zlib.to', 'zlib.cc', 'zlib.org', 'zlib.io', 'zlib.life', 'zlibcdn.com', 'zlibcdn2.com',
+  'singlelogin.re', 'singlelogin.se', 'singlelogin.rs', 'singlelogin.me', 'singlelogin.app', 'singlelogin.site',
+  '1lib.sk', '1lib.domains', '1lib.cloud', '1lib.cz', '1lib.education', '1lib.eu', '1lib.limited',
+  '1lib.pl', '1lib.to', '1lib.tw', '1lib.us', '2lib.org', '3lib.net',
+  'art1lib.com', 'de1lib.org', 'hk1lib.org', 'ma1lib.org', 'sg1lib.org',
+  'go-to-library.sk', 'go-to-zlibrary.se', 'z-access.sk', 'articles.sk', 'dln1.ncdn.ec',
+  'libsolutions.app', 'libsolutions.domains', 'libsolutions.net',
+  'b-ok.cc', 'b-ok.org', 'b-ok.global', 'b-ok.asia', 'b-ok.africa',
+  'book4you.org', 'bookfi.net', 'booksc.eu', 'booksc.me', 'booksc.org', 'booksc.xyz',
+  'bookshome.info', 'bookshome.net', 'bookshome.world',
+];
+
 const ACADEMIC_EXTRA = [
   'DOMAIN-SUFFIX,biomedcentral.com,PROXY',
   'DOMAIN-SUFFIX,europepmc.org,PROXY',
@@ -369,8 +408,9 @@ const ACADEMIC_EXTRA = [
   'DOMAIN-SUFFIX,annas-archive.org,PROXY',
   'DOMAIN-SUFFIX,annas-archive.se,PROXY',
   'DOMAIN-SUFFIX,annas-archive.li,PROXY',
-  'DOMAIN-SUFFIX,z-library.sk,PROXY',
-  'DOMAIN-SUFFIX,singlelogin.re,PROXY',
+  '# Z-Library (zlib) 全域名、镜像与下载 CDN 走代理',
+  ...ZLIBRARY_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},PROXY`),
+  `RULE-SET,${METACUBEX_BASE}/z-library.list,PROXY`,
 ];
 
 const PIXIV_EXTRA = ['pixiv.co.jp', 'pixiv.org', 'pixiv.me', 'pixiv.cat'].map((d) => `DOMAIN-SUFFIX,${d},PROXY`);
@@ -469,7 +509,7 @@ const ADULT_PROXY_RULES = [
 // 轮换镜像兜底关键词：主配置中放在 90-domestic 之后、Lan/China_Domain/GEOIP 之前，
 // 确保所有高频国内流量先在 O(1) 后缀表中命中，零额外关键词扫描开销。
 const ADULT_MIRROR_KEYWORDS = [
-  '# 禁漫 / MissAV / Pornhub 轮换镜像兜底关键词（置于国内核心规则之后，不影响国内请求性能）',
+  '# 禁漫 / MissAV / Pornhub / Z-Library 轮换镜像兜底关键词（置于国内核心规则之后，不影响国内请求性能）',
   'DOMAIN-KEYWORD,18comic,PROXY',
   'DOMAIN-KEYWORD,jmcomic,PROXY',
   'DOMAIN-KEYWORD,jm-comic,PROXY',
@@ -477,6 +517,11 @@ const ADULT_MIRROR_KEYWORDS = [
   'DOMAIN-KEYWORD,jmapinode,PROXY',
   'DOMAIN-KEYWORD,missav,PROXY',
   'DOMAIN-KEYWORD,pornhub,PROXY',
+  'DOMAIN-KEYWORD,z-lib,PROXY',
+  'DOMAIN-KEYWORD,zlibrary,PROXY',
+  'DOMAIN-KEYWORD,singlelogin,PROXY',
+  'DOMAIN-KEYWORD,zlibcdn,PROXY',
+  'DOMAIN-KEYWORD,zlib,PROXY',
 ];
 
 function applyAiExtras(lines) {
@@ -503,6 +548,10 @@ function applyOverseasExtras(lines, { includeKeywords = false } = {}) {
   const out = [];
   for (const line of lines) {
     const t = line.trim();
+    if (t === 'DOMAIN-SUFFIX,edu.cn,DIRECT') {
+      out.push('# 南开大学相关域名直连', ...NANKAI_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`), line);
+      continue;
+    }
     if (t === 'DOMAIN-SUFFIX,sci-hub.ru,PROXY') { out.push(line, ...ACADEMIC_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,fanbox.cc,PROXY') { out.push(line, ...PIXIV_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,jtvnw.net,PROXY') { out.push(line, ...TWITCH_EXTRA); continue; }
@@ -541,6 +590,7 @@ function routing(lines) {
 module.exports = {
   routing, biliIntl, BILI_INTL, filterAdRules, srUnits, SR_DROPPED, PDD, notionProxy,
   DOUYIN_ADS, NOTION, NOTION_EXTRA, adapt, guardRules, realIP, MEDIA_SUFFIXES, DNS_HOSTS,
+  NANKAI_DOMAINS, nankaiPatterns, ZLIBRARY_DOMAINS,
   applyAiExtras, applyOverseasExtras, applyMirrorKeywords,
   JMCOMIC_DOMAINS, JMCOMIC_DISCOVERY_HOSTS, MISSAV_DOMAINS, PORNHUB_DOMAINS,
   ADULT_ACG_COMPANIONS, ADULT_MIRROR_KEYWORDS,
