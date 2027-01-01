@@ -68,7 +68,7 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
         'jable.tv', 'mushroomtrack.com', 'javdb.com', 'javbus.com', 'www.xvideos.com', 'www.xnxx.com', 'xhamster.com',
         'pixiv.co.jp', 'pixiv.cat', 'cdn.discordapp.com', 'discordcdn.com', 'reddituploads.com', 'static.twitchcdn.net',
         'docs.rs', 'bun.sh', 'pages.dev', 'ghcr.io', 'www.kaggle.com', 'www.jetbrains.com',
-        'europepmc.org', 'annas-archive.org',
+        'europepmc.org', 'doi.org', 'annas-archive.org', 'www.biomedcentral.com',
       ];
       for (const host of proxyHosts) {
         const hit = routeOf(rules, host);
@@ -122,54 +122,6 @@ module.exports = function ({ test, assert, files, read, body, sectionOf, routeOf
         assert(hit && hit.policy === 'PROXY', `${host} 未走代理：${hit ? hit.rule : '无显式规则'}`);
       }
       assert(rules.some((l) => l.includes('/meta-rules-dat/meta/geo/geosite/classical/z-library.list,PROXY')), '缺少 MetaCubeX z-library 规则集');
-    });
-
-    test(`${rel}：南开大学校园网环境优化（校内域名/IP段/校园生态直连 + 学术文献策略组）`, () => {
-      const fullText = files[rel] || read(rel);
-      const general = sectionOf(fullText, 'General').join('\n');
-      const hosts = sectionOf(fullText, 'Host').join('\n');
-      const groups = sectionOf(fullText, 'Proxy Group').join('\n');
-      for (const host of [
-        ...sr.NANKAI_DOMAINS,
-        ...sr.NANKAI_ECOSYSTEM_DOMAINS,
-        'www.nankai.edu.cn', 'mail.nankai.edu.cn', 'ehall.nankai.edu.cn',
-        'webvpn.nankai.edu.cn', 'iam.nankai.edu.cn', 'lib.nankai.edu.cn',
-        'www.nkuaa.org', 'www.nku.cn', 'www.cnki.net', 'passport2.chaoxing.com',
-        'sf3-scmcdn2-cn.feishucdn.com', 'nk.larkoffice.com',
-      ]) {
-        const hit = routeOf(rules, host);
-        assert(hit && hit.policy === 'DIRECT', `${host} 未直连：${hit ? hit.rule : '无显式规则'}`);
-      }
-      for (const ip of ['202.113.18.106', '202.113.225.10', '222.30.45.80']) {
-        const hit = routeOf(rules, ip);
-        assert(hit && hit.policy === 'DIRECT', `南开校园网 IP ${ip} 未直连：${hit ? hit.rule : '无显式规则'}`);
-      }
-      for (const cidr of sr.NANKAI_CIDRS) {
-        assert(general.includes(cidr), `General 缺少南开网段旁路：${cidr}`);
-      }
-      assert(/skip-proxy = [^\n]*\*\.nankai\.edu\.cn/.test(general), 'skip-proxy 缺少 *.nankai.edu.cn');
-      assert(/always-real-ip = [^\n]*\*\.nankai\.edu\.cn/.test(general), 'always-real-ip 缺少 *.nankai.edu.cn');
-      assert(/always-real-ip = [^\n]*\*\.edu\.cn/.test(general), 'always-real-ip 缺少 *.edu.cn');
-      assert(hosts.includes('*.edu.cn = server:system'), '[Host] 缺少 *.edu.cn = server:system');
-      assert(hosts.includes('*.nankai.edu.cn = server:system'), '[Host] 缺少 *.nankai.edu.cn = server:system');
-      assert(general.includes('ipv6 = false'), '应保持 ipv6 = false');
-
-      const acadExp = isLazy ? '学术文献' : 'DIRECT';
-      if (isLazy) {
-        assert(groups.includes('学术文献 = select,DIRECT,PROXY,'), 'LazyGroup 缺少默认 DIRECT 的学术文献策略组');
-      }
-      for (const host of [
-        'www.nature.com', 'www.sciencedirect.com', 'link.springer.com', 'onlinelibrary.wiley.com',
-        'ieeexplore.ieee.org', 'www.webofscience.com', 'doi.org', 'www.biomedcentral.com',
-        'journals.sagepub.com', 'www.jstor.org', 'pdf.els-cdn.com',
-      ]) {
-        const hit = routeOf(rules, host);
-        assert(hit && hit.policy === acadExp, `${host}: ${hit ? hit.rule : '无显式规则'}，应为 ${acadExp}`);
-      }
-      for (const host of ['pubmed.gov', 'arxiv.org', 'www.biorxiv.org', 'sci-hub.se', 'annas-archive.org']) {
-        const hit = routeOf(rules, host);
-        assert(hit && hit.policy === 'PROXY', `开放学术/预印本/影子库 ${host} 应保持代理：${hit ? hit.rule : '无显式规则'}`);
-      }
     });
   }
 

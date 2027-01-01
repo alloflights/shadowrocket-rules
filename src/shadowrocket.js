@@ -3,23 +3,8 @@
 const r = String.raw;
 const MEDIA_SUFFIXES = ['qpic.cn', 'qlogo.cn', 'wx.qq.com', 'wxapp.tc.qq.com', 'vweixinf.tc.qq.com', 'vweixinthumb.tc.qq.com', 'up-hl.3g.qq.com', 'yun-hl.3g.qq.com', 'wx.gtimg.com', 'wxs.qq.com'];
 const DNS_HOSTS = ['dns.weixin.qq.com', 'dns.weixin.qq.com.cn', 'aedns.weixin.qq.com'];
-const NANKAI_DOMAINS = [
-  'nankai.edu.cn', 'nankai.cn', 'nankai.org', 'nankai.org.cn', 'nankai.com', 'nankai.com.cn',
-  'nku.edu.cn', 'nku.cn', 'nkuaa.org', 'nkuf.org.cn',
-];
-// 南开大学 CERNET 公网段（八里台 / 津南 / 泰达校园网网关、校内 DNS 与计算/业务服务器）
-const NANKAI_CIDRS = ['202.113.16.0/20', '202.113.224.0/19', '222.30.32.0/19'];
-// 南开高频校园生态：飞书（移动门户/南开微应用/一卡通）、飞连 VPN、国内学术库与高校教学平台
-const NANKAI_ECOSYSTEM_DOMAINS = [
-  'feishucdn.com', 'feishupkg.com', 'feishu.net', 'larkoffice.com', 'bytednsdoc.com',
-  'feilian.cn', 'seal.bytedance.com',
-  'cnki.net', 'cnki.com.cn', 'wanfangdata.com.cn', 'cqvip.com',
-  'chaoxing.com', 'xuexi365.com', 'duxiu.com', 'blyun.com', 'sslibrary.com', 'erya100.com',
-  'yuketang.cn', 'xuetangx.com', 'ncpssd.org', 'ncpssd.cn', 'nstl.gov.cn',
-];
-const nankaiPatterns = () => NANKAI_DOMAINS.flatMap(d => [d, `*.${d}`]);
 const guardRules = () => ['# QQ / 微信原生解析与共用媒体保护；不放行整个 qq.com / weixin.qq.com', ...DNS_HOSTS.map(h => `DOMAIN,${h},DIRECT`), ...MEDIA_SUFFIXES.map(h => `DOMAIN-SUFFIX,${h},DIRECT`)];
-const realIP = () => [...DNS_HOSTS, ...MEDIA_SUFFIXES.flatMap(h => [h, `*.${h}`]), 'edu.cn', '*.edu.cn', ...nankaiPatterns()];
+const realIP = () => [...DNS_HOSTS, ...MEDIA_SUFFIXES.flatMap(h => [h, `*.${h}`])];
 const ALI = r`^https?:\/\/(?:acs\.m\.taobao\.com|guide-acs\.m\.taobao\.com|(?:g-)?acs\.m\.goofish\.com|h5api\.m\.(?:taobao|goofish)\.com)\/(?:gw|h5)\/`;
 const SPLASH = ALI + r`mtop\.taobao\.(?:idlecommerce\.splash|idle\.local\.splash|idle\.home\.welcome)(?:[./?]|$)`;
 const TAO = `(?:${ALI}${r`mtop\.taobao\.wireless\.home\.splash\.awesome\.get(?:[/?]|$)`}|${r`^https:\/\/guide-acs\.m\.taobao\.com\/gw\/mtop\.taobao\.cloudvideo\.video\.query(?:[/?]|$)`})`;
@@ -554,43 +539,6 @@ const GOOGLE_TLD_EXTRA = [
   'DOMAIN-SUFFIX,goog,谷歌服务',
 ];
 
-// 校园网 IP 认证类国际期刊、出版商与文献检索库：
-// 在南开校园网内走「学术文献」（默认 DIRECT）以保留图书馆机构 IP 免费下载 PDF 权限；校外可一键切 PROXY。
-const ACADEMIC_JOURNAL_DOMAINS = new Set([
-  'nature.com', 'springernature.com', 'science.org', 'aaas.org', 'cell.com', 'thelancet.com',
-  'pnas.org', 'nejm.org', 'sciencedirect.com', 'elsevier.com', 'springer.com', 'springerlink.com',
-  'wiley.com', 'tandfonline.com', 'oup.com', 'academic.oup.com', 'cambridge.org', 'frontiersin.org',
-  'mdpi.com', 'plos.org', 'acs.org', 'rsc.org', 'ieee.org', 'acm.org', 'iop.org', 'aip.org', 'aps.org',
-  'annualreviews.org', 'bmj.com', 'jamanetwork.com', 'webofscience.com', 'clarivate.com', 'scopus.com',
-  'biomedcentral.com', 'doi.org', 'crossref.org',
-]);
-const ACADEMIC_JOURNAL_EXTRA = [
-  'sagepub.com', 'jstor.org', 'proquest.com', 'ebscohost.com', 'ebsco.com', 'emerald.com',
-  'karger.com', 'degruyter.com', 'spiedigitallibrary.org', 'optica.org', 'osapublishing.org',
-  'siam.org', 'ams.org', 'worldscientific.com', 'royalsocietypublishing.org', 'embopress.org',
-  'cshlp.org', 'biologists.com', 'jbc.org', 'ahajournals.org', 'asm.org', 'microbiologyresearch.org',
-  'rsc-cdn.org', 'wiley-vch.de', 'els-cdn.com',
-];
-
-function applyAcademicGroup(lines) {
-  const out = [];
-  let extraInserted = false;
-  for (const line of lines) {
-    const t = line.trim();
-    const m = t.match(/^DOMAIN-SUFFIX,([^,]+),PROXY$/);
-    if (m && ACADEMIC_JOURNAL_DOMAINS.has(m[1])) {
-      out.push(`DOMAIN-SUFFIX,${m[1]},学术文献`);
-      if (!extraInserted && m[1] === 'jamanetwork.com') {
-        out.push('# 南开图书馆常见订阅出版商与文献 CDN（默认直连走校园网 IP 认证，校外可一键切代理）', ...ACADEMIC_JOURNAL_EXTRA.map((d) => `DOMAIN-SUFFIX,${d},学术文献`));
-        extraInserted = true;
-      }
-      continue;
-    }
-    out.push(line);
-  }
-  return out;
-}
-
 // 抖音核心接口 / 评论区头像 / 表情图床 / UI 资源显式直连（不依赖远程 DouYin.list，避免穿透到关键词/GEOIP 拖慢评论加载）
 const DOUYIN_CORE_DIRECT = [
   'amemv.com', 'douyinpic.com', 'douyinvod.com', 'douyinstatic.com', 'idouyinvod.com',
@@ -601,16 +549,6 @@ function applyOverseasExtras(lines, { includeKeywords = false } = {}) {
   const out = [];
   for (const line of lines) {
     const t = line.trim();
-    if (t === 'DOMAIN-SUFFIX,anticheatexpert.com,DIRECT') {
-      out.push(
-        line,
-        '# 南开大学校园网相关域名、CERNET 公网段与高频校园生态直连',
-        ...NANKAI_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
-        ...NANKAI_CIDRS.map((c) => `IP-CIDR,${c},DIRECT,no-resolve`),
-        ...NANKAI_ECOSYSTEM_DOMAINS.map((d) => `DOMAIN-SUFFIX,${d},DIRECT`),
-      );
-      continue;
-    }
     if (t === 'DOMAIN-SUFFIX,douyin.com,DIRECT') { out.push(line, ...DOUYIN_CORE_DIRECT); continue; }
     if (t === 'DOMAIN-SUFFIX,sci-hub.ru,PROXY') { out.push(line, ...ACADEMIC_EXTRA); continue; }
     if (t === 'DOMAIN-SUFFIX,fanbox.cc,PROXY') { out.push(line, ...PIXIV_EXTRA); continue; }
@@ -644,14 +582,13 @@ function applyMirrorKeywords(lines) {
 // jsDelivr currently returns 403 for this single list; SR uses the verified
 // upstream raw endpoint. Leave Loon's shared list and emitted files unchanged.
 function routing(lines) {
-  const expanded = applyMirrorKeywords(applyAcademicGroup(applyOverseasExtras(applyAiExtras(biliIntl(notionProxy(lines))))));
+  const expanded = applyMirrorKeywords(applyOverseasExtras(applyAiExtras(biliIntl(notionProxy(lines)))));
   return [...guardRules(), ...expanded.filter(line => !(/^DOMAIN-SUFFIX,[^,]+,DIRECT$/.test(line.trim()) && PDD.test(line)) && !/^#.*拼多多/.test(line.trim())).map(line => line.replace('https://cdn.jsdelivr.net/gh/blackmatrix7/ios_rule_script@master/rule/Shadowrocket/DouYin/DouYin.list', 'https://raw.githubusercontent.com/blackmatrix7/ios_rule_script/master/rule/Shadowrocket/DouYin/DouYin.list').replace('# 兜底：境外未知流量走代理（懒人版可在「漏网之鱼」组一键切回 DIRECT）', '# 兜底：未命中规则的流量默认直连（懒人版可在「漏网之鱼」组切换）'))];
 }
 module.exports = {
   routing, biliIntl, BILI_INTL, filterAdRules, srUnits, SR_DROPPED, PDD, notionProxy,
   DOUYIN_ADS, NOTION, NOTION_EXTRA, adapt, guardRules, realIP, MEDIA_SUFFIXES, DNS_HOSTS,
-  NANKAI_DOMAINS, NANKAI_CIDRS, NANKAI_ECOSYSTEM_DOMAINS, nankaiPatterns, ZLIBRARY_DOMAINS,
-  ACADEMIC_JOURNAL_DOMAINS, ACADEMIC_JOURNAL_EXTRA, applyAcademicGroup,
+  ZLIBRARY_DOMAINS,
   applyAiExtras, applyOverseasExtras, applyMirrorKeywords,
   JMCOMIC_DOMAINS, JMCOMIC_DISCOVERY_HOSTS, MISSAV_DOMAINS, PORNHUB_DOMAINS,
   ADULT_ACG_COMPANIONS, ADULT_MIRROR_KEYWORDS,

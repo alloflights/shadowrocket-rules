@@ -38,14 +38,12 @@ const TUN_EXCLUDED = [
 // SR 最新用户决策：Apple 一律直连；共享基础列表继续供 Loon 使用。
 const SR_SKIP_PROXY = [...new Set([
   ...SKIP_PROXY,
-  ...require('./shadowrocket').NANKAI_CIDRS,
-  ...require('./shadowrocket').nankaiPatterns(),
   ...apple.DIRECT_SUFFIXES.flatMap((d) => [d, `*.${d}`]), ...apple.DIRECT_HOSTS,
 ])];
 const SR_REAL_IP = [...new Set([
   ...ALWAYS_REAL_IP, ...require('./shadowrocket').realIP(), ...apple.DIRECT_SUFFIXES.flatMap((d) => [d, `*.${d}`]), ...apple.DIRECT_HOSTS,
 ])];
-const SR_TUN_EXCLUDED = [...new Set([...TUN_EXCLUDED, ...require('./shadowrocket').NANKAI_CIDRS, '::1/128', 'fc00::/7'])];
+const SR_TUN_EXCLUDED = [...new Set([...TUN_EXCLUDED, '::1/128', 'fc00::/7'])];
 
 function general(updateUrl) {
   return `[General]
@@ -135,7 +133,6 @@ Amazon = select,PROXY,DIRECT,${ALL},policy-select-name=PROXY
 微软服务 = select,DIRECT,PROXY,${ALL},policy-select-name=DIRECT
 哔哩哔哩 = select,DIRECT,PROXY,香港节点,台湾节点,policy-select-name=DIRECT
 哔哩国际 = select,DIRECT,哔哩国际自动,香港节点,台湾节点,新加坡节点,PROXY,policy-select-name=DIRECT
-学术文献 = select,DIRECT,PROXY,${ALL},policy-select-name=DIRECT
 游戏平台 = select,PROXY,DIRECT,${ALL},policy-select-name=PROXY
 # 漏网之鱼：规则与 GEOIP,CN 都没命中的流量默认直连，可手动切换代理。
 漏网之鱼 = select,DIRECT,PROXY,${ALL},policy-select-name=DIRECT
@@ -153,7 +150,7 @@ const AIO_POLICY = {
   OpenAI: 'PROXY', Claude: 'PROXY', Gemini: 'PROXY', MetaAI: 'PROXY', AI: 'PROXY',
   YouTube: 'PROXY', Netflix: 'PROXY', 'Disney+': 'PROXY', Max: 'PROXY', TikTok: 'PROXY', Spotify: 'PROXY',
   Telegram: 'PROXY', Twitter: 'PROXY', Facebook: 'PROXY', PayPal: 'PROXY', Amazon: 'PROXY',
-  苹果服务: 'DIRECT', 谷歌服务: 'PROXY', 微软服务: 'DIRECT', 哔哩哔哩: 'DIRECT', 哔哩国际: 'DIRECT', 学术文献: 'DIRECT', 游戏平台: 'PROXY', 漏网之鱼: 'DIRECT',
+  苹果服务: 'DIRECT', 谷歌服务: 'PROXY', 微软服务: 'DIRECT', 哔哩哔哩: 'DIRECT', 哔哩国际: 'DIRECT', 游戏平台: 'PROXY', 漏网之鱼: 'DIRECT',
 };
 
 const host = `[Host]
@@ -200,11 +197,6 @@ const srHost = `${host.trimEnd()}
 *.bytegecko.com = server:system
 *.zijieapi.com = server:system
 *.snssdk.com = server:system
-*.edu.cn = server:system
-*.nankai.edu.cn = server:system
-*.nankai.cn = server:system
-*.nku.edu.cn = server:system
-*.nku.cn = server:system
 `;
 
 module.exports = { general, proxyGroups, AIO_POLICY, host, srHost, CRITICAL, criticalPatterns, SKIP_PROXY, ALWAYS_REAL_IP, TUN_EXCLUDED };
