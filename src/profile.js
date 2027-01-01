@@ -59,10 +59,10 @@ always-real-ip = ${SR_REAL_IP.join(', ')}
 # TUN 旁路：Apple 公网 17/8、局域网、IPv6 链路本地 / ULA 与组播不进入隧道。
 tun-excluded-routes = ${SR_TUN_EXCLUDED.join(', ')}
 
-# DNS：直连流量用运营商级 UDP 公共 DNS（阿里 + 腾讯），首包无需 TLS/HTTP 握手，比 DoH 少 1~2 个 RTT。
-# 代理流量的域名在远端解析，不受本地 DNS 污染影响。需要防劫持时可改为：https://dns.alidns.com/dns-query, https://doh.pub/dns-query
-dns-server = 223.5.5.5, 119.29.29.29
-fallback-dns-server = system
+# DNS：优先使用系统 DNS（校园网/运营商本地 DHCP DNS 零超时，不因外网 UDP 53 受限拖死直连与去广告），公共 DNS 兜底。
+# 代理流量的域名在远端解析，不受本地 DNS 污染影响。需要防劫持时可改为：system, https://dns.alidns.com/dns-query, https://doh.pub/dns-query
+dns-server = system, 223.5.5.5, 119.29.29.29
+fallback-dns-server = 223.5.5.5, 119.29.29.29
 # 直连域名用系统 DNS（运营商就近解析，CDN 调度最准，国内 App 加载最快）
 dns-direct-system = true
 dns-direct-fallback-proxy = false
@@ -138,11 +138,11 @@ Amazon = select,PROXY,DIRECT,${ALL},policy-select-name=PROXY
 漏网之鱼 = select,DIRECT,PROXY,${ALL},policy-select-name=DIRECT
 
 # AI稳定线路：fallback（非最低延迟竞选），排除香港与信息节点；故障 / 恢复可能切换，不能保证固定 IP
-AI稳定线路 = fallback,url=http://www.gstatic.com/generate_204,interval=1800,timeout=5,policy-regex-filter=${filter(NON_HK_AI)}
+AI稳定线路 = fallback,url=http://www.gstatic.com/generate_204,interval=1800,timeout=3,policy-regex-filter=${filter(NON_HK_AI)}
 # 哔哩国际自动：fallback，当前节点健康检查超时（3 秒）即换下一个可用港 / 台 / 新节点；每 10 分钟检查一次
 哔哩国际自动 = fallback,url=http://www.gstatic.com/generate_204,interval=600,timeout=3,policy-regex-filter=${filter(BILI_INTL)}
 # 地区自动测速组：公差 100ms，避免频繁切线
-${REGIONS.map(([n, k]) => `${n} = url-test,url=http://www.gstatic.com/generate_204,interval=1800,tolerance=100,timeout=5,select=0,policy-regex-filter=${filter(k)}`).join('\n')}
+${REGIONS.map(([n, k]) => `${n} = url-test,url=http://www.gstatic.com/generate_204,interval=1800,tolerance=100,timeout=3,select=0,policy-regex-filter=${filter(k)}`).join('\n')}
 `;
 
 // AllInOne（无策略组）版本的策略映射

@@ -197,7 +197,7 @@ for (const rel of CONFS) {
   });
   test(`${rel}: General 关键项`, () => {
     const g = sectionOf(text, 'General').join('\n');
-    for (const k of ['dns-server = 223.5.5.5, 119.29.29.29', 'ipv6 = false', 'block-quic = all-proxy', 'dns-direct-system = true', 'compatibility-mode = 1', 'update-url = ']) {
+    for (const k of ['dns-server = system, 223.5.5.5, 119.29.29.29', 'ipv6 = false', 'block-quic = all-proxy', 'dns-direct-system = true', 'compatibility-mode = 1', 'update-url = ']) {
       assert(g.includes(k), `缺少 ${k}`);
     }
   });
